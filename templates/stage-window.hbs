@@ -1,0 +1,77 @@
+<div class="stagecraft-window">
+  <div class="stagecraft-viewport">
+    <!-- Background Layer -->
+    <div class="stagecraft-bg"></div>
+    
+    <!-- Lighting Layer -->
+    <div class="stagecraft-lighting"></div>
+    
+    <!-- Cast Layer -->
+    <div class="stagecraft-cast"></div>
+    
+    <!-- Weather FX Layer -->
+    <canvas class="stagecraft-weather"></canvas>
+    
+    <!-- Director Bar (GM Only) -->
+    {{#if isGM}}
+    <div class="stagecraft-director">
+      <div class="stagecraft-director-tabs">
+        <button class="tab-button active" data-tab="cast">Cast</button>
+        <button class="tab-button" data-tab="scene">Scene</button>
+      </div>
+      
+      <div class="stagecraft-director-content">
+        <!-- Cast Tab Content -->
+        <div class="tab-content active" data-tab-content="cast">
+          <div class="director-section">
+            <h3>Portraits</h3>
+            <div class="portrait-controls">
+              <button id="addPortraitBtn" class="btn">Add Portrait</button>
+              <button id="layout1v1Btn" class="btn">1v1 Layout</button>
+              <button id="layoutLineBtn" class="btn">Line Layout</button>
+              <button id="layoutLeaderBtn" class="btn">Leader Layout</button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Scene Tab Content -->
+        <div class="tab-content" data-tab-content="scene">
+          <div class="director-section">
+            <h3>Background</h3>
+            <div class="background-controls">
+              <label>Source:</label>
+              <input type="text" id="bgSource" placeholder="Image path or URL">
+              <button id="bgFilePickerBtn" class="btn">Choose File</button>
+              
+              <div class="slider-control">
+                <label for="bgBlur">Blur: <span id="blurValue">0</span>px</label>
+                <input type="range" id="bgBlur" min="0" max="20" value="0">
+              </div>
+              
+              <div class="slider-control">
+                <label for="bgBrightness">Brightness: <span id="brightnessValue">1.0</span></label>
+                <input type="range" id="bgBrightness" min="0" max="2" step="0.1" value="1.0">
+              </div>
+              
+              <div class="slider-control">
+                <label for="bgZoom">Zoom: <span id="zoomValue">1.0</span></label>
+                <input type="range" id="bgZoom" min="0.5" max="3" step="0.1" value="1.0">
+              </div>
+            </div>
+            
+            <h3>Filter Presets</h3>
+            <div class="filter-controls">
+              <button class="filter-btn" data-filter="none">None</button>
+              <button class="filter-btn" data-filter="noir">Noir</button>
+              <button class="filter-btn" data-filter="flashback">Flashback</button>
+              <button class="filter-btn" data-filter="tension">Tension</button>
+              <button class="filter-btn" data-filter="dream">Dream</button>
+              <button class="filter-btn" data-filter="crt">CRT</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {{/if}}
+  </div>
+</div>

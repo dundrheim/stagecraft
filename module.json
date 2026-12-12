@@ -1,0 +1,19 @@
+{
+  "id": "stagecraft",
+  "title": "Stagecraft",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/stagecraft.css"
+  ],
+  "socket": true,
+  "url": "https://github.com/dundrheim/stagecraft",
+  "manifest": "https://raw.githubusercontent.com/dundrheim/stagecraft/main/module.json",
+  "download": "https://github.com/dundrheim/stagecraft/archive/refs/heads/main.zip"
+}

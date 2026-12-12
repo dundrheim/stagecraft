@@ -1,0 +1,5 @@
+.agents/
+.clinerules/
+.DS_Store
+Thumbs.db
+node_modules/
