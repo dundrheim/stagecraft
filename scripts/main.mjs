@@ -1,112 +1,145 @@
-/**
- * Stagecraft Module Main Entry Point
- * Foundry VTT v14 Implementation
- */
+import { MODULE_ID, SOCKET_NAME, SETTING_STATE, SETTING_PLAYER_PORTRAITS, SETTING_ASSETS, SETTING_FOLDERS, SETTING_PRESETS, DEFAULT_STAGE_STATE, StageManager } from "./stage-manager.mjs";
+import { StageWindow } from "./stage-window.mjs";
+import { SETTING_SOUNDBOARD, SETTING_SOUND_MASTER, SETTING_SOUND_VIEW, Soundboard } from "./soundboard.mjs";
+import { SETTING_WEBP } from "./media-uploads.mjs";
+import { SceneSync } from "./scene-sync.mjs";
 
-// Import required utilities from Foundry
-import { StageManager } from "./stage-manager.mjs";
+let manager = null;
+let stageWindow = null;
+let soundboard = null;
 
-// Module ID
-const MODULE_ID = "stagecraft";
+function tokenTools(controls) {
+  return (controls?.tokens ?? controls?.token)?.tools;
+}
 
-// Global reference to the stage manager
-let stageManager = null;
+function syncSceneControls(visible) {
+  const controls = ui.controls;
+  if (!controls) return;
+  const toggle = tokenTools(controls.controls)?.stagecraftVisible;
+  if (!toggle) controls.render({ force: true, reset: true });
+  else if (toggle.active !== visible) {
+    toggle.active = visible;
+    controls.render({ force: true });
+  }
+}
 
-/**
- * Initialize the module
- */
 Hooks.once("init", () => {
-  // Register world settings
-  game.settings.register(MODULE_ID, "stageState", {
-    name: "Stage State",
-    scope: "world",
-    config: false,
-    type: Object,
-    default: {
-      visible: false,
-      background: {
-        src: "",
-        type: "image",
-        blur: 0,
-        brightness: 1.0,
-        zoom: 1.0
-      },
-      lighting: {
-        preset: "none",
-        color: "#000000",
-        opacity: 0,
-        blendMode: "multiply",
-        tintPortraits: false
-      },
-      weather: {
-        type: "none",
-        intensity: 0.5,
-        wind: 0
-      },
-      filter: "none",
-      portraits: []
-    }
+  game.settings.register(MODULE_ID, SETTING_STATE, {
+    scope: "world", config: false, type: Object, default: DEFAULT_STAGE_STATE,
+    onChange: (value, options, userId) => manager?.handleSettingStateChange(value, options, userId)
   });
-
-  game.settings.register(MODULE_ID, "assetLibrary", {
-    name: "Asset Library",
-    scope: "world",
-    config: false,
-    type: Array,
-    default: []
+  game.settings.register(MODULE_ID, SETTING_PLAYER_PORTRAITS, {
+    scope: "world", config: true, type: Boolean, default: false,
+    name: "STAGECRAFT.PlayerPortraitControl",
+    hint: "STAGECRAFT.PlayerPortraitControlHint",
+    onChange: () => stageWindow?.syncPlayerPortraitControls()
   });
-
-  game.settings.register(MODULE_ID, "stagePresets", {
-    name: "Stage Presets",
-    scope: "world",
-    config: false,
-    type: Array,
-    default: []
+  game.settings.register(MODULE_ID, SETTING_ASSETS, {
+    scope: "world", config: false, type: Array, default: [],
+    onChange: (value, options, userId) => manager?.handleSettingAssetsChange(value, options, userId)
   });
-
-  // Register the scene control button
-  // SceneControls.registerControl("stagecraft", {
-  //   name: "stagecraft",
-  //   title: "Stagecraft",
-  //   icon: "fas fa-theater-masks",
-  //   layer: null,
-  //   tool: "stagecraft",
-  //   onClick: () => {
-  //     if (!stageManager) {
-  //       stageManager = new StageManager();
-  //     }
-  //     stageManager.toggleStage();
-  //   },
-  //   activeTool: "stagecraft",
-  //   button: true
-  // });
+  game.settings.register(MODULE_ID, SETTING_FOLDERS, {
+    scope: "world", config: false, type: Array, default: [],
+    onChange: (value, options, userId) => manager?.handleSettingFoldersChange(value, options, userId)
+  });
+  game.settings.register(MODULE_ID, SETTING_PRESETS, {
+    scope: "world", config: false, type: Array, default: [],
+    onChange: (value, options, userId) => manager?.handleSettingPresetsChange(value, options, userId)
+  });
+  game.settings.register(MODULE_ID, SETTING_SOUND_MASTER, {
+    scope: "client", config: false, type: Number, default: 1,
+    onChange: (value) => { soundboard?.setMaster(value); stageWindow?.syncSoundMaster(); }
+  });
+  game.settings.register(MODULE_ID, SETTING_SOUND_VIEW, {
+    scope: "client", config: false, type: String, default: "icons"
+  });
+  game.settings.register(MODULE_ID, SETTING_WEBP, {
+    scope: "world", config: true, type: Boolean, default: true,
+    name: "STAGECRAFT.WebPSetting",
+    hint: "STAGECRAFT.WebPHint"
+  });
+  game.settings.register(MODULE_ID, SETTING_SOUNDBOARD, {
+    scope: "world", config: false, type: Array, default: [],
+    onChange: (value, options, userId) => soundboard?.load(value, options, userId)
+  });
 });
 
-/**
- * Ready hook - setup socket listeners and other ready-time logic
- */
-Hooks.once("ready", () => {
-  // Initialize the stage manager if not already done
-  if (!stageManager) {
-    stageManager = new StageManager();
-  }
+Hooks.on("getSceneControlButtons", (controls) => {
+  const tools = tokenTools(controls);
+  if (!game.user?.isGM || !tools) return;
+  tools.stagecraftOpen = {
+    name: "stagecraftOpen", title: "STAGECRAFT.OpenStageTool", icon: "fa-solid fa-masks-theater",
+    button: true, visible: true, order: Object.keys(tools).length,
+    onChange: () => stageWindow?.render({ force: true })
+  };
+  tools.stagecraftVisible = {
+    name: "stagecraftVisible", title: "STAGECRAFT.ShowHideTool", icon: "fa-solid fa-eye",
+    toggle: true, active: Boolean(manager?.state.visible), visible: true, order: Object.keys(tools).length,
+    onChange: (_event, toggled) => {
+      if (typeof toggled === "boolean" && manager?.state.visible !== toggled) manager?.setVisible(toggled);
+    }
+  };
+});
 
-  // Setup socket listeners for GM-only state updates
-  if (game.user.isGM) {
-    game.socket.on("module.stagecraft", (data) => {
-      if (!data || !data.action) return;
-      
-      switch (data.action) {
-        case "syncState":
-          stageManager.updateStageState(data.state);
-          break;
-        case "previewPortrait":
-          stageManager.previewPortrait(data.id, data.patch);
-          break;
-        case "shakePortrait":
-          stageManager.shakePortrait(data.id);
-          break;
+Hooks.once("ready", () => {
+  manager = new StageManager();
+  manager.loadFromSettings();
+  stageWindow = new StageWindow(manager);
+  game.modules.get(MODULE_ID).api = { manager, window: stageWindow };
+  soundboard = new Soundboard((kind) => {
+    if (kind !== "playback") stageWindow.syncSoundboard();
+    stageWindow.syncNowPlaying();
+    if (kind !== "playback") stageWindow.syncQuickAccess();
+  });
+  soundboard.setMaster(game.settings.get(MODULE_ID, SETTING_SOUND_MASTER));
+  const sceneSync = new SceneSync(() => stageWindow.syncLoadingStatus());
+  stageWindow.sceneSync = sceneSync;
+  stageWindow.soundboard = soundboard;
+  soundboard.load();
+  game.socket.on(SOCKET_NAME, (payload, senderId) => {
+    manager.handleSocketMessage(payload, senderId);
+    soundboard.handleSocket(payload, senderId);
+    sceneSync.handleSocket(payload, senderId);
+  });
+
+  sceneSync.watch(manager.publishedState);
+  sceneSync.ask();
+  Hooks.on("userConnected", (user) => {
+    sceneSync.connectionChanged(user);
+    stageWindow.syncPlayerPortraitControls();
+  });
+  Hooks.on("updateActor", () => stageWindow.syncPlayerPortraitControls());
+  Hooks.on("deleteActor", () => stageWindow.syncPlayerPortraitControls());
+
+  let lastVisible = manager.state.visible;
+  manager.subscribe((type, payload) => {
+    if (type === "state") {
+      sceneSync.watch(manager.publishedState);
+      const visible = payload.visible;
+      if (!game.user.isGM) {
+        if (visible !== lastVisible) {
+          if (visible) stageWindow.render({ force: true });
+          else stageWindow.close({ force: true, animate: false });
+        } else if (visible && stageWindow.rendered) stageWindow.syncAll();
+        else if (visible && payload.window.lockPlayers) stageWindow.render({ force: true });
+      } else {
+        if (stageWindow.rendered) stageWindow.syncAll();
+        if (visible !== lastVisible) syncSceneControls(visible);
       }
-    });
-  }
+      lastVisible = visible;
+    } else if (type === "presetAudio") {
+      for (const id of payload) void soundboard.playPad(id);
+    } else if (!stageWindow.rendered) return;
+    else if (type === "preview") stageWindow.applyPreview(payload.id, payload.patch);
+    else if (type === "previewBackground") stageWindow.applyBackgroundPreview(payload);
+    else if (type === "previewAtmosphere") stageWindow.applyAtmosphere(payload);
+    else if (type === "previewWindow") stageWindow.applyWindowPreview(payload);
+    else if (type === "shake") stageWindow.triggerShake(payload.id);
+    else if (type === "impact") stageWindow.applyImpact(payload);
+    else if (type === "assets") { stageWindow.syncLibraries(); stageWindow.syncQuickAccess(); }
+    else if (type === "presets") { stageWindow.syncPresets(); stageWindow.syncQuickAccess(); }
+  });
+
+  if (!game.user.isGM && manager.state.visible) stageWindow.render({ force: true });
+  if (game.user.isGM) syncSceneControls(manager.state.visible);
 });

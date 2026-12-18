@@ -1,0 +1,63 @@
+<div class="stagecraft-cutout">
+  <header class="stagecraft-cutout-bar">
+    <button type="button" data-action="pickSource"><i class="fa-solid fa-folder-open"></i> {{localize "STAGECRAFT.BrowseAssets"}}</button>
+    <button type="button" data-action="openLocal"><i class="fa-solid fa-file-arrow-up"></i> {{localize "STAGECRAFT.OpenLocal"}}</button>
+    <input type="file" data-cutout-file accept="image/*" hidden>
+    <span data-cutout-dimensions aria-label="{{localize "STAGECRAFT.OutputDimensions"}}"></span>
+  </header>
+
+  <div class="stagecraft-cutout-body">
+    <aside class="stagecraft-cutout-tools">
+      <fieldset class="stagecraft-cutout-toolset">
+        <legend>{{localize "STAGECRAFT.Tool"}}</legend>
+        <label><input type="radio" name="cutout-tool" value="wand" checked><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{localize "STAGECRAFT.Wand"}}</label>
+        <label><input type="radio" name="cutout-tool" value="erase"><i class="fa-solid fa-eraser" aria-hidden="true"></i> {{localize "STAGECRAFT.Erase"}}</label>
+        <label><input type="radio" name="cutout-tool" value="restore"><i class="fa-solid fa-paintbrush" aria-hidden="true"></i> {{localize "STAGECRAFT.Restore"}}</label>
+        <label><input type="radio" name="cutout-tool" value="pan"><i class="fa-solid fa-hand" aria-hidden="true"></i> {{localize "STAGECRAFT.Pan"}}</label>
+      </fieldset>
+      <fieldset class="stagecraft-cutout-adjust">
+        <legend>{{localize "STAGECRAFT.ToolSettings"}}</legend>
+        <label class="stagecraft-cutout-range">{{localize "STAGECRAFT.Tolerance"}}
+          <input type="range" data-cutout-tolerance data-cutout-value min="0" max="100" step="1" value="20">
+          <output>20</output>
+        </label>
+        <label class="stagecraft-cutout-range">{{localize "STAGECRAFT.BrushRadius"}}
+          <input type="range" data-cutout-radius data-cutout-value min="1" max="160" step="1" value="24">
+          <output>24</output>
+        </label>
+      </fieldset>
+      <fieldset class="stagecraft-cutout-adjust">
+        <legend>{{localize "STAGECRAFT.Preview"}}</legend>
+        <label class="stagecraft-cutout-range">{{localize "STAGECRAFT.Zoom"}}
+          <input type="range" data-cutout-zoom min="0.25" max="6" step="0.05" value="1">
+          <output data-cutout-zoom-value>100%</output>
+        </label>
+        <label class="stagecraft-cutout-check"><input type="checkbox" data-cutout-dark> {{localize "STAGECRAFT.DarkPreview"}}</label>
+        <button type="button" data-action="fit" data-cutout-edit disabled><i class="fa-solid fa-expand" aria-hidden="true"></i> {{localize "STAGECRAFT.FitView"}}</button>
+      </fieldset>
+      <div class="stagecraft-cutout-edit-actions">
+        <button type="button" data-action="trim" data-cutout-edit disabled><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> {{localize "STAGECRAFT.AutoTrim"}}</button>
+        <button type="button" data-action="undo" data-cutout-edit disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{localize "STAGECRAFT.Undo"}}</button>
+      </div>
+    </aside>
+    <div class="stagecraft-cutout-viewport" data-tool="wand" tabindex="0" aria-label="{{localize "STAGECRAFT.CutoutPreview"}}">
+      <p data-cutout-empty>{{localize "STAGECRAFT.CutoutEmpty"}}</p>
+      <canvas aria-label="{{localize "STAGECRAFT.MaskImage"}}" hidden></canvas>
+    </div>
+  </div>
+
+  <footer class="stagecraft-cutout-footer">
+    <div class="stagecraft-cutout-export">
+      <label>{{localize "STAGECRAFT.Name"}} <input type="text" data-cutout-name maxlength="80" value="{{localize "STAGECRAFT.CutoutName"}}"></label>
+      <label>{{localize "STAGECRAFT.Format"}}
+        <select data-cutout-format>
+          <option value="webp">WebP</option>
+          <option value="png">PNG</option>
+        </select>
+      </label>
+      <button type="button" data-action="save" data-cutout-edit disabled>{{localize "STAGECRAFT.Save"}}</button>
+      <button type="button" class="stagecraft-cutout-primary" data-action="sendToStage" data-cutout-edit disabled>{{localize "STAGECRAFT.SaveSend"}}</button>
+    </div>
+    <p data-cutout-status role="status" aria-live="polite"></p>
+  </footer>
+</div>

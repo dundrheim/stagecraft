@@ -1,77 +1,272 @@
-<div class="stagecraft-window">
-  <div class="stagecraft-viewport">
-    <!-- Background Layer -->
-    <div class="stagecraft-bg"></div>
-    
-    <!-- Lighting Layer -->
-    <div class="stagecraft-lighting"></div>
-    
-    <!-- Cast Layer -->
-    <div class="stagecraft-cast"></div>
-    
-    <!-- Weather FX Layer -->
-    <canvas class="stagecraft-weather"></canvas>
-    
-    <!-- Director Bar (GM Only) -->
-    {{#if isGM}}
-    <div class="stagecraft-director">
-      <div class="stagecraft-director-tabs">
-        <button class="tab-button active" data-tab="cast">Cast</button>
-        <button class="tab-button" data-tab="scene">Scene</button>
+<div class="stagecraft-shell">
+  {{#if isGM}}
+  <div class="stagecraft-scene-toolbar">
+    <div class="stagecraft-scene-tabs" aria-label="{{localize "STAGECRAFT.Scenes"}}"></div>
+    <button type="button" class="is-ghost" data-action="createSceneTab" aria-label="{{localize "STAGECRAFT.CreateScene"}}">+</button>
+    <button type="button" class="stagecraft-director-toggle" data-action="toggleDirector" aria-expanded="true" aria-controls="stagecraft-director" aria-label="{{localize "STAGECRAFT.Director"}}" title="{{localize "STAGECRAFT.Director"}}">
+      <i class="fa-solid fa-clapperboard"></i>
+    </button>
+  </div>
+  {{/if}}
+  <div class="stagecraft-viewport" data-is-gm="{{isGM}}" tabindex="-1">
+    <div class="stagecraft-scene">
+      <div class="stagecraft-bg">
+        <div class="stagecraft-bg-slot" data-slot="a"></div>
+        <div class="stagecraft-bg-slot" data-slot="b"></div>
       </div>
-      
-      <div class="stagecraft-director-content">
-        <!-- Cast Tab Content -->
-        <div class="tab-content active" data-tab-content="cast">
-          <div class="director-section">
-            <h3>Portraits</h3>
-            <div class="portrait-controls">
-              <button id="addPortraitBtn" class="btn">Add Portrait</button>
-              <button id="layout1v1Btn" class="btn">1v1 Layout</button>
-              <button id="layoutLineBtn" class="btn">Line Layout</button>
-              <button id="layoutLeaderBtn" class="btn">Leader Layout</button>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Scene Tab Content -->
-        <div class="tab-content" data-tab-content="scene">
-          <div class="director-section">
-            <h3>Background</h3>
-            <div class="background-controls">
-              <label>Source:</label>
-              <input type="text" id="bgSource" placeholder="Image path or URL">
-              <button id="bgFilePickerBtn" class="btn">Choose File</button>
-              
-              <div class="slider-control">
-                <label for="bgBlur">Blur: <span id="blurValue">0</span>px</label>
-                <input type="range" id="bgBlur" min="0" max="20" value="0">
-              </div>
-              
-              <div class="slider-control">
-                <label for="bgBrightness">Brightness: <span id="brightnessValue">1.0</span></label>
-                <input type="range" id="bgBrightness" min="0" max="2" step="0.1" value="1.0">
-              </div>
-              
-              <div class="slider-control">
-                <label for="bgZoom">Zoom: <span id="zoomValue">1.0</span></label>
-                <input type="range" id="bgZoom" min="0.5" max="3" step="0.1" value="1.0">
-              </div>
-            </div>
-            
-            <h3>Filter Presets</h3>
-            <div class="filter-controls">
-              <button class="filter-btn" data-filter="none">None</button>
-              <button class="filter-btn" data-filter="noir">Noir</button>
-              <button class="filter-btn" data-filter="flashback">Flashback</button>
-              <button class="filter-btn" data-filter="tension">Tension</button>
-              <button class="filter-btn" data-filter="dream">Dream</button>
-              <button class="filter-btn" data-filter="crt">CRT</button>
-            </div>
-          </div>
-        </div>
+      <div class="stagecraft-lighting" aria-hidden="true"></div>
+      <div class="stagecraft-cast">
+        <div class="stagecraft-portrait-layer" data-portrait-layer="cast"></div>
+        <div class="stagecraft-portrait-layer stagecraft-foreground" data-portrait-layer="foreground"></div>
       </div>
+      <canvas class="stagecraft-weather" width="0" height="0" aria-hidden="true" hidden></canvas>
     </div>
+    <div class="stagecraft-blackout" aria-hidden="true"></div>
+    <div class="stagecraft-flash" aria-hidden="true"></div>
+    <div class="stagecraft-local-controls">
+      <label class="stagecraft-master-volume" title="{{localize "STAGECRAFT.LocalVolume"}}">
+        <i class="fa-solid fa-volume-low" aria-hidden="true"></i>
+        <input type="range" data-sound-master min="0" max="1" step="0.05" value="1" aria-label="{{localize "STAGECRAFT.LocalVolume"}}">
+      </label>
+      {{#if isGM}}
+      <button type="button" data-action="toggleZen" aria-pressed="false" title="{{localize "STAGECRAFT.ZenShortcut"}}" aria-label="{{localize "STAGECRAFT.Zen"}}"><i class="fa-solid fa-eye"></i></button>
+      {{else}}
+      <button type="button" data-action="toggleMini" aria-pressed="false" title="{{localize "STAGECRAFT.MiniStage"}}" aria-label="{{localize "STAGECRAFT.MiniStage"}}"><i class="fa-solid fa-window-restore"></i></button>
+      {{/if}}
+    </div>
+    <div class="stagecraft-portrait-hover" role="tooltip" hidden></div>
+    {{#if isGM}}
+    <div class="stagecraft-marquee" aria-hidden="true" hidden></div>
+    <div class="stagecraft-scene-tab-menu stagecraft-transform-menu" hidden>
+      <button type="button" data-action="editSceneTab">{{localize "STAGECRAFT.EditTab"}}</button>
+      <button type="button" data-action="duplicateSceneTab">{{localize "STAGECRAFT.DuplicateTab"}}</button>
+    </div>
+    <div class="stagecraft-empty-hint">{{localize "STAGECRAFT.NoScene"}}</div>
+    <dialog class="stagecraft-actor-picker" aria-labelledby="stagecraft-actor-picker-title">
+      <header>
+        <h3 id="stagecraft-actor-picker-title">{{localize "STAGECRAFT.SelectActor"}}</h3>
+        <button type="button" class="stagecraft-icon-btn" data-action="closeActorPicker" aria-label="{{localize "STAGECRAFT.Close"}}" title="{{localize "STAGECRAFT.Close"}}">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </header>
+      <input type="search" class="stagecraft-actor-search" placeholder="{{localize "STAGECRAFT.SearchActorsPrompt"}}" aria-label="{{localize "STAGECRAFT.SearchActors"}}">
+      <div class="stagecraft-actor-status" role="status" hidden></div>
+      <div class="stagecraft-actor-list"></div>
+    </dialog>
+    <div class="stagecraft-transform-menu" hidden></div>
+    <ul class="stagecraft-context-menu" hidden>
+      <li data-action="ctxAction" data-cmd="duplicate"><button type="button"><i class="fa-solid fa-clone"></i> {{localize "STAGECRAFT.Duplicate"}}</button></li>
+      <li data-action="ctxAction" data-cmd="flip"><button type="button"><i class="fa-solid fa-left-right"></i> {{localize "STAGECRAFT.FlipHorizontal"}}</button></li>
+      <li data-action="ctxAction" data-cmd="lock"><button type="button"><i class="fa-solid fa-lock"></i> <span>{{localize "STAGECRAFT.LockPortrait"}}</span></button></li>
+      <li data-action="ctxAction" data-cmd="foreground"><button type="button"><i class="fa-solid fa-layer-group"></i> {{localize "STAGECRAFT.ForegroundToggle"}}</button></li>
+      <li data-action="ctxAction" data-cmd="displayName"><button type="button">{{localize "STAGECRAFT.DisplayName"}}</button></li>
+      <li data-action="ctxAction" data-cmd="copyStyle"><button type="button">{{localize "STAGECRAFT.CopyStyle"}}</button></li>
+      <li data-action="ctxAction" data-cmd="pasteStyle" hidden><button type="button">{{localize "STAGECRAFT.PasteStyle"}}</button></li>
+      <li data-action="ctxAction" data-cmd="focus"><button type="button"><i class="fa-solid fa-bullseye"></i> {{localize "STAGECRAFT.FocusPortrait"}}</button></li>
+      <li data-action="ctxAction" data-cmd="silhouette"><button type="button"><i class="fa-solid fa-user-secret"></i> {{localize "STAGECRAFT.SilhouetteToggle"}}</button></li>
+      <li data-action="ctxAction" data-cmd="transform"><button type="button"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "STAGECRAFT.Transform"}}</button></li>
+      <li data-action="ctxAction" data-cmd="reveal" hidden><button type="button"><i class="fa-solid fa-eye"></i> {{localize "STAGECRAFT.Reveal"}}</button></li>
+      <li data-action="ctxAction" data-cmd="shake"><button type="button"><i class="fa-solid fa-bolt"></i> {{localize "STAGECRAFT.Shake"}}</button></li>
+      <li data-action="ctxAction" data-cmd="front"><button type="button"><i class="fa-solid fa-arrow-up"></i> {{localize "STAGECRAFT.SendFront"}}</button></li>
+      <li data-action="ctxAction" data-cmd="back"><button type="button"><i class="fa-solid fa-arrow-down"></i> {{localize "STAGECRAFT.SendBack"}}</button></li>
+      <li data-action="ctxAction" data-cmd="remove" class="is-danger"><button type="button"><i class="fa-solid fa-trash"></i> {{localize "STAGECRAFT.Remove"}}</button></li>
+      <li class="stagecraft-context-controls"></li>
+    </ul>
+    <aside class="stagecraft-director" id="stagecraft-director" aria-label="{{localize "STAGECRAFT.Director"}}">
+      <header class="stagecraft-director-header">
+        <div class="stagecraft-director-primary">
+          <div class="stagecraft-row stagecraft-stage-mode">
+            <button type="button" data-action="toggleDraft" aria-pressed="false">{{localize "STAGECRAFT.Live"}}</button>
+            <button type="button" data-action="publishScene" disabled>{{localize "STAGECRAFT.Publish"}}</button>
+            <span class="stagecraft-load-status" data-status="idle" role="status" tabindex="0" aria-label="{{localize "STAGECRAFT.SyncStatus"}}"><i class="fa-solid fa-circle" aria-hidden="true"></i></span>
+            <button type="button" class="stagecraft-icon-btn" data-action="undoScene" aria-label="{{localize "STAGECRAFT.Undo"}}" title="{{localize "STAGECRAFT.UndoShortcut"}}" disabled><i class="fa-solid fa-rotate-left"></i></button>
+          </div>
+        </div>
+        <section class="stagecraft-quick-access" hidden>
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.Favorites"}}</h4>
+          <div class="stagecraft-quick-items"></div>
+        </section>
+        <details class="stagecraft-secondary-tools">
+          <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> {{localize "STAGECRAFT.StageControls"}}</summary>
+          <div class="stagecraft-secondary-content">
+            <div class="stagecraft-row stagecraft-impact-controls">
+              <button type="button" data-action="blackout" aria-pressed="false">{{localize "STAGECRAFT.Blackout"}}</button>
+              <button type="button" data-action="flash">{{localize "STAGECRAFT.Flash"}}</button>
+              <button type="button" data-action="screenShake">{{localize "STAGECRAFT.Shake"}}</button>
+            </div>
+            <label class="stagecraft-transition-picker">{{localize "STAGECRAFT.Transition"}}
+              <select data-scene-transition>
+                {{#each transitions}}<option value="{{id}}">{{label}}</option>{{/each}}
+              </select>
+            </label>
+            <div class="stagecraft-row stagecraft-window-tools">
+              <button type="button" class="stagecraft-visible-btn" data-action="toggleVisible"></button>
+              <button type="button" class="stagecraft-icon-btn" data-action="toggleFullscreen" aria-pressed="false" aria-keyshortcuts="Shift+Tab" aria-label="{{localize "STAGECRAFT.ToggleFullscreen"}}" title="{{localize "STAGECRAFT.EnterFullscreen"}}"><i class="fa-solid fa-expand"></i></button>
+              <button type="button" class="stagecraft-icon-btn stagecraft-lock-btn{{#if window.lockPlayers}} is-on{{/if}}" data-action="toggleWindowLock" aria-label="{{localize "STAGECRAFT.PlayerWindowLock"}}" title="{{#if window.lockPlayers}}{{localize "STAGECRAFT.UnlockPlayers"}}{{else}}{{localize "STAGECRAFT.LockPlayers"}}{{/if}}"><i class="fa-solid {{#if window.lockPlayers}}fa-lock{{else}}fa-lock-open{{/if}}"></i></button>
+            </div>
+          </div>
+        </details>
+      </header>
+      <nav class="stagecraft-tabs" aria-label="{{localize "STAGECRAFT.Tools"}}">
+        <button type="button" data-action="switchTab" data-tab="cast" aria-label="{{localize "STAGECRAFT.Cast"}}" title="{{localize "STAGECRAFT.Cast"}}">
+          <i class="fa-solid fa-users" aria-hidden="true"></i>
+          <span>{{localize "STAGECRAFT.Cast"}}</span><span class="stagecraft-tab-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" data-action="switchTab" data-tab="scene" aria-label="{{localize "STAGECRAFT.Scene"}}" title="{{localize "STAGECRAFT.Scene"}}">
+          <i class="fa-solid fa-image" aria-hidden="true"></i>
+          <span>{{localize "STAGECRAFT.Scene"}}</span><span class="stagecraft-tab-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" data-action="switchTab" data-tab="sounds" aria-label="{{localize "STAGECRAFT.Sounds"}}" title="{{localize "STAGECRAFT.Sounds"}}">
+          <i class="fa-solid fa-music" aria-hidden="true"></i>
+          <span>{{localize "STAGECRAFT.Sounds"}}</span><span class="stagecraft-tab-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" data-action="switchTab" data-tab="atmosphere" aria-label="{{localize "STAGECRAFT.Atmosphere"}}" title="{{localize "STAGECRAFT.Atmosphere"}}">
+          <i class="fa-solid fa-cloud-moon-rain" aria-hidden="true"></i>
+          <span>{{localize "STAGECRAFT.Atmos"}}</span><span class="stagecraft-tab-dot" aria-hidden="true"></span>
+        </button>
+        <button type="button" data-action="switchTab" data-tab="presets" aria-label="{{localize "STAGECRAFT.Presets"}}" title="{{localize "STAGECRAFT.Presets"}}">
+          <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+          <span>{{localize "STAGECRAFT.PresetsShort"}}</span><span class="stagecraft-tab-dot" aria-hidden="true"></span>
+        </button>
+      </nav>
+      <section class="stagecraft-panel" data-panel="cast">
+        <section class="stagecraft-panel-quick">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.QuickActions"}}</h4>
+          <div class="stagecraft-row">
+            <button type="button" class="is-primary" data-action="openActorPicker" aria-haspopup="dialog"><i class="fa-solid fa-users"></i> {{localize "STAGECRAFT.SelectActor"}}</button>
+            <button type="button" class="is-ghost" data-action="openCutoutStudio"><i class="fa-solid fa-scissors"></i> {{localize "STAGECRAFT.Cutout"}}</button>
+          </div>
+          <div class="stagecraft-row">
+            <button type="button" class="is-ghost" data-action="addPortraitFile"><i class="fa-solid fa-user-plus"></i> {{localize "STAGECRAFT.AddPortrait"}}</button>
+            <button type="button" class="is-danger" data-action="clearPortraits"><i class="fa-solid fa-broom"></i> {{localize "STAGECRAFT.Clear"}}</button>
+          </div>
+        </section>
+        <section class="stagecraft-panel-controls">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.StageCast"}}</h4>
+          <div class="stagecraft-row stagecraft-segmented" role="group" aria-label="{{localize "STAGECRAFT.Layouts"}}">
+            <button type="button" data-action="applyLayout" data-layout="1v1">1v1</button>
+            <button type="button" data-action="applyLayout" data-layout="line">{{localize "STAGECRAFT.LayoutLine"}}</button>
+            <button type="button" data-action="applyLayout" data-layout="leader">{{localize "STAGECRAFT.LayoutLeader"}}</button>
+          </div>
+          <p class="stagecraft-cast-selection" role="status" hidden></p>
+          <div class="stagecraft-cast-list"></div>
+        </section>
+        <section class="stagecraft-library" data-asset-library="portrait">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.AssetLibrary"}}</h4>
+          <div class="stagecraft-row stagecraft-library-actions">
+            <button type="button" class="is-ghost" data-action="addAssetFile" aria-label="{{localize "STAGECRAFT.AddAsset"}}" title="{{localize "STAGECRAFT.AddAsset"}}">{{localize "STAGECRAFT.AddAssetShort"}}</button>
+            <button type="button" class="is-ghost" data-action="createAssetFolder" data-category="portrait" aria-label="{{localize "STAGECRAFT.NewFolder"}}" title="{{localize "STAGECRAFT.NewFolder"}}">{{localize "STAGECRAFT.AddFolderShort"}}</button>
+            <button type="button" class="is-ghost" data-action="importAssetFolder" data-category="portrait" aria-label="{{localize "STAGECRAFT.ImportFolder"}}" title="{{localize "STAGECRAFT.ImportFolder"}}">{{localize "STAGECRAFT.ImportShort"}}</button>
+          </div>
+          <input type="search" data-asset-search="portrait" placeholder="{{localize "STAGECRAFT.SearchName"}}" aria-label="{{localize "STAGECRAFT.SearchAssets"}}">
+          <div class="stagecraft-folder-filter" aria-label="{{localize "STAGECRAFT.Folders"}}"></div>
+          <section class="stagecraft-recent-art" hidden><h4 class="stagecraft-section-title">{{localize "STAGECRAFT.Recents"}}</h4><div data-recent-art="portrait"></div></section>
+          <div class="stagecraft-library-grid"></div>
+          <p class="stagecraft-library-empty" role="status" hidden>{{localize "STAGECRAFT.NoRegisteredAssets"}}</p>
+        </section>
+      </section>
+      <section class="stagecraft-panel" data-panel="scene">
+        <section class="stagecraft-panel-quick">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.QuickActions"}}</h4>
+          <div class="stagecraft-row">
+            <button type="button" class="is-primary" data-action="pickBackground"><i class="fa-solid fa-image"></i> {{localize "STAGECRAFT.ChooseBackground"}}</button>
+            <button type="button" class="stagecraft-pan-btn is-ghost stagecraft-icon-btn" aria-pressed="false" data-action="toggleBackgroundPan" aria-label="{{localize "STAGECRAFT.PanScene"}}" title="{{localize "STAGECRAFT.PanTip"}}"><i class="fa-solid fa-up-down-left-right"></i></button>
+            <button type="button" class="stagecraft-icon-btn is-ghost" data-action="saveBgAsset" aria-label="{{localize "STAGECRAFT.SaveLibrary"}}" title="{{localize "STAGECRAFT.SaveLibrary"}}"><i class="fa-solid fa-bookmark"></i></button>
+            <button type="button" class="stagecraft-icon-btn is-danger" data-action="clearBackground" aria-label="{{localize "STAGECRAFT.Clear"}}" title="{{localize "STAGECRAFT.Clear"}}"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </section>
+        <section class="stagecraft-panel-controls">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.BackgroundControls"}}</h4>
+          <label>{{localize "STAGECRAFT.Blur"}} <input type="range" data-bg="blur" min="0" max="24" step="1"></label>
+          <label>{{localize "STAGECRAFT.Brightness"}} <input type="range" data-bg="brightness" min="0.2" max="2" step="0.05"></label>
+          <label>{{localize "STAGECRAFT.Zoom"}} <input type="range" data-bg="zoom" min="1" max="2.5" step="0.01"></label>
+          <button type="button" class="is-ghost" data-action="flipScene" aria-pressed="false">{{localize "STAGECRAFT.FlipScene"}}</button>
+        </section>
+        <section class="stagecraft-library" data-asset-library="background">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.SavedBackgrounds"}}</h4>
+          <div class="stagecraft-row stagecraft-library-actions">
+            <button type="button" class="is-ghost" data-action="createAssetFolder" data-category="background" aria-label="{{localize "STAGECRAFT.NewFolder"}}" title="{{localize "STAGECRAFT.NewFolder"}}">{{localize "STAGECRAFT.AddFolderShort"}}</button>
+            <button type="button" class="is-ghost" data-action="importAssetFolder" data-category="background" aria-label="{{localize "STAGECRAFT.ImportFolder"}}" title="{{localize "STAGECRAFT.ImportFolder"}}">{{localize "STAGECRAFT.ImportShort"}}</button>
+          </div>
+          <input type="search" data-asset-search="background" placeholder="{{localize "STAGECRAFT.SearchName"}}" aria-label="{{localize "STAGECRAFT.SearchBackgrounds"}}">
+          <div class="stagecraft-folder-filter" aria-label="{{localize "STAGECRAFT.Folders"}}"></div>
+          <section class="stagecraft-recent-art" hidden><h4 class="stagecraft-section-title">{{localize "STAGECRAFT.Recents"}}</h4><div data-recent-art="background"></div></section>
+          <div class="stagecraft-library-grid"></div>
+          <p class="stagecraft-library-empty" role="status" hidden>{{localize "STAGECRAFT.NoRegisteredAssets"}}</p>
+        </section>
+      </section>
+      <section class="stagecraft-panel" data-panel="sounds" hidden>
+        <section class="stagecraft-panel-quick">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.QuickActions"}}</h4>
+          <div class="stagecraft-row">
+            <button type="button" class="is-primary" data-action="addSound"><i class="fa-solid fa-plus"></i> {{localize "STAGECRAFT.AddSound"}}</button>
+            <button type="button" class="is-ghost" data-action="stopSounds"><i class="fa-solid fa-stop"></i> {{localize "STAGECRAFT.StopAll"}}</button>
+            <button type="button" class="stagecraft-icon-btn is-ghost" data-action="toggleSoundView" aria-pressed="true" aria-label="{{localize "STAGECRAFT.ToggleSoundView"}}"><i class="fa-solid fa-list"></i></button>
+          </div>
+          <input type="search" data-sound-search placeholder="{{localize "STAGECRAFT.SearchSoundsPrompt"}}" aria-label="{{localize "STAGECRAFT.SearchSounds"}}">
+        </section>
+        <section class="stagecraft-sound-config" aria-label="{{localize "STAGECRAFT.ConfigurePad"}}" hidden>
+          <div class="stagecraft-row">
+            <button type="button" data-action="closeSoundConfig">{{localize "STAGECRAFT.Close"}}</button>
+            <button type="button" data-action="removeSound">{{localize "STAGECRAFT.RemovePad"}}</button>
+          </div>
+          <div class="stagecraft-sound-config-fields"></div>
+          <input type="search" data-sound-icon-search placeholder="{{localize "STAGECRAFT.SearchIconsPrompt"}}" aria-label="{{localize "STAGECRAFT.SearchIcons"}}">
+          <div class="stagecraft-icon-catalog"></div>
+        </section>
+        <section class="stagecraft-panel-list">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.SoundPads"}}</h4>
+          <div class="stagecraft-sound-groups"></div>
+          <p class="stagecraft-sound-empty" hidden>{{localize "STAGECRAFT.NoSounds"}}</p>
+        </section>
+      </section>
+      <section class="stagecraft-panel" data-panel="atmosphere" hidden>
+        <section class="stagecraft-panel-quick">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.Lighting"}}</h4>
+          <label>{{localize "STAGECRAFT.Preset"}} <select data-atmosphere="lighting.preset">
+            {{#each lightPresets}}<option value="{{id}}">{{label}}</option>{{/each}}
+          </select></label>
+        </section>
+        <section class="stagecraft-panel-list">
+          <label>{{localize "STAGECRAFT.Color"}} <input type="color" data-atmosphere="lighting.color"></label>
+          <label>{{localize "STAGECRAFT.Opacity"}} <input type="range" min="0" max="1" step="0.01" data-atmosphere="lighting.opacity"></label>
+          <label>{{localize "STAGECRAFT.Blend"}} <select data-atmosphere="lighting.blend">
+            {{#each lightBlends}}<option value="{{id}}">{{label}}</option>{{/each}}
+          </select></label>
+          <label>{{localize "STAGECRAFT.TintPortraits"}} <input type="checkbox" data-atmosphere="lighting.tintPortraits"></label>
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.Filter"}}</h4>
+          <label>{{localize "STAGECRAFT.Style"}} <select data-atmosphere="filter.preset">
+            {{#each filters}}<option value="{{id}}">{{label}}</option>{{/each}}
+          </select></label>
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.Weather"}}</h4>
+          <fieldset class="stagecraft-weather-layers">
+            <legend>{{localize "STAGECRAFT.WeatherLayers"}}</legend>
+            {{#each weatherLayers}}
+              <section>
+                <label class="stagecraft-weather-enabled">{{label}} <input type="checkbox" data-weather-layer="{{id}}.enabled"></label>
+                <label>{{localize "STAGECRAFT.Intensity"}} <input type="range" min="0" max="1" step="0.01" data-weather-layer="{{id}}.intensity"></label>
+                <label>{{localize "STAGECRAFT.Wind"}} <input type="range" min="-1" max="1" step="0.05" data-weather-layer="{{id}}.wind"></label>
+              </section>
+            {{/each}}
+          </fieldset>
+        </section>
+      </section>
+      <section class="stagecraft-panel" data-panel="presets" hidden>
+        <section class="stagecraft-panel-quick">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.QuickActions"}}</h4>
+          <button type="button" class="is-primary" data-action="saveStagePreset"><i class="fa-solid fa-floppy-disk"></i> {{localize "STAGECRAFT.SaveCurrentStage"}}</button>
+        </section>
+        <section class="stagecraft-panel-list">
+          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.SavedPresets"}}</h4>
+          <div class="stagecraft-preset-groups"></div>
+          <p class="stagecraft-preset-empty" hidden>{{localize "STAGECRAFT.NoPresets"}}</p>
+        </section>
+      </section>
+      <footer class="stagecraft-playing" hidden>
+        <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.NowPlaying"}}</h4>
+        <div class="stagecraft-playing-items"></div>
+      </footer>
+    </aside>
     {{/if}}
   </div>
 </div>
