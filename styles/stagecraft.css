@@ -754,7 +754,7 @@
   --sc-dock-surface-2: #202736;
   --sc-dock-border: rgba(226, 232, 240, 0.1);
   --sc-dock-border-strong: rgba(226, 232, 240, 0.18);
-  --dock-height: 196px;
+  --dock-height: 156px;
 
   position: relative;
   display: flex;
@@ -1509,21 +1509,75 @@
 }
 
 .stagecraft-window .stagecraft-director {
-  background: var(--sc-panel);
-  border-top: 1px solid var(--sc-border-strong);
+  background: rgba(12, 15, 22, 0.72);
+  backdrop-filter: blur(14px) saturate(1.1);
+  border-top: 1px solid rgba(226, 232, 240, 0.12);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.36);
+}
+
+.stagecraft-window .stagecraft-director.is-collapsed {
+  background: rgba(12, 15, 22, 0.56);
+  backdrop-filter: blur(10px);
+  border-top-color: rgba(226, 232, 240, 0.08);
+  box-shadow: none;
 }
 
 .stagecraft-window .stagecraft-dock-bar {
-  background: var(--sc-chrome);
+  flex: 0 0 30px;
+  height: 30px;
+  padding: 0 10px;
+  background: transparent;
   border-bottom: 1px solid var(--sc-border);
 }
 
+.stagecraft-window .stagecraft-tabs [data-tab] {
+  height: 22px;
+  min-height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
 .stagecraft-window .stagecraft-dock-body {
-  background: var(--sc-panel);
+  background: transparent;
+}
+
+.stagecraft-window .stagecraft-panel {
+  padding: 8px 12px;
+  gap: 12px;
 }
 
 .stagecraft-window .stagecraft-panel > section:not(:first-child):not(.stagecraft-sound-config) {
+  padding-inline-start: 12px;
   border-inline-start-color: var(--sc-border);
+}
+
+.stagecraft-window .stagecraft-director button:not(.stagecraft-icon-btn):not([data-tab]) {
+  min-height: 24px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.stagecraft-window .stagecraft-panel label {
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--sc-muted);
+}
+
+/* Balanced, content-weighted columns for each tab */
+.stagecraft-window .stagecraft-panel[data-panel="cast"] {
+  grid-template-columns: 172px minmax(0, 1fr);
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="scene"] {
+  grid-template-columns: 228px minmax(0, 1fr);
+  align-items: start;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="atmosphere"] {
+  grid-template-columns: minmax(196px, 1.05fr) minmax(132px, 0.65fr) minmax(240px, 1.45fr);
+  align-items: start;
 }
 
 /* ---------- Compact Library Toolbar (Cast & Scene) ---------- */
@@ -1602,12 +1656,20 @@
 
 /* ---------- Cast: Contextual Properties on Hover/Select ---------- */
 .stagecraft-window .stagecraft-cast-row {
-  flex: 0 0 176px;
-  padding: 8px;
-  gap: 6px;
-  background: var(--sc-raised);
+  flex: 0 0 156px;
+  padding: 6px;
+  gap: 4px;
+  background: rgba(22, 27, 38, 0.62);
   border: 1px solid var(--sc-border);
   border-radius: var(--sc-radius);
+}
+
+.stagecraft-window .stagecraft-cast-row .stagecraft-icon-btn {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  min-height: 22px;
+  font-size: 10px;
 }
 
 .stagecraft-window .stagecraft-cast-row:hover,
@@ -1681,8 +1743,8 @@
 .stagecraft-window .stagecraft-weather-layers section {
   border: 1px solid var(--sc-border);
   border-radius: var(--sc-radius);
-  padding: 6px 8px;
-  background: var(--sc-raised);
+  padding: 4px 8px;
+  background: rgba(22, 27, 38, 0.62);
 }
 
 /* ---------- Presets: Horizontal Visual Cards ---------- */

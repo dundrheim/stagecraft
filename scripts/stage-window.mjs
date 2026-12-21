@@ -84,9 +84,9 @@ function bloodSpatter(portraitId) {
 const UI_PREFS_KEY = "stagecraft.ui.v1";
 const VALID_MODES = ["director", "live", "cinema"];
 const VALID_TABS = ["cast", "scene", "atmosphere"];
-const DOCK_MIN_HEIGHT = 132;
-const DOCK_MAX_HEIGHT = 380;
-const DOCK_DEFAULT_HEIGHT = 196;
+const DOCK_MIN_HEIGHT = 112;
+const DOCK_MAX_HEIGHT = 320;
+const DOCK_DEFAULT_HEIGHT = 156;
 
 const DEFAULT_UI_PREFS = {
   mode: "director",
