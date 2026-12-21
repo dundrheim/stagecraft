@@ -83,17 +83,16 @@ function bloodSpatter(portraitId) {
 
 const UI_PREFS_KEY = "stagecraft.ui.v1";
 const VALID_MODES = ["director", "live", "cinema"];
-const VALID_TABS = ["cast", "scene", "sounds", "atmosphere", "presets"];
-const DOCK_MIN_HEIGHT = 148;
-const DOCK_MAX_HEIGHT = 480;
-const DOCK_DEFAULT_HEIGHT = 240;
+const VALID_TABS = ["cast", "scene", "atmosphere"];
+const DOCK_MIN_HEIGHT = 132;
+const DOCK_MAX_HEIGHT = 380;
+const DOCK_DEFAULT_HEIGHT = 196;
 
 const DEFAULT_UI_PREFS = {
   mode: "director",
   lastMode: "director",
   tab: "cast",
-  dockHeight: DOCK_DEFAULT_HEIGHT,
-  dockPinned: true
+  dockHeight: DOCK_DEFAULT_HEIGHT
 };
 
 function clampDockHeight(v, min = DOCK_MIN_HEIGHT, max = DOCK_MAX_HEIGHT, fallback = DOCK_DEFAULT_HEIGHT) {
@@ -116,8 +115,7 @@ function loadUiPrefs() {
       mode,
       lastMode,
       tab,
-      dockHeight: clampDockHeight(parsed.dockHeight),
-      dockPinned: typeof parsed.dockPinned === "boolean" ? parsed.dockPinned : DEFAULT_UI_PREFS.dockPinned
+      dockHeight: clampDockHeight(parsed.dockHeight)
     };
   } catch {
     return { ...DEFAULT_UI_PREFS };
@@ -165,11 +163,6 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       },
       exitCinema() {
         this.#setMode(this.#lastMode === "live" ? "live" : "director");
-      },
-      toggleDockPin() {
-        this.#dockPinned = !this.#dockPinned;
-        this.#savePrefs();
-        this.syncDirector();
       },
       createSceneTab() { return this.manager.createTab(); },
       selectSceneTab(ev, t) { return this.#selectSceneTab(ev, t.dataset.id); },
@@ -247,7 +240,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         if (pad) this.soundboard.updatePad(pad.id, { pinned: !pad.pinned });
       },
       configureSound(ev, t) { this.#openSoundConfig(t.dataset.id); },
-      closeSoundConfig() { this.element.querySelector(".stagecraft-sound-config").hidden = true; },
+      closeSoundConfig() { const cfg = this.element?.querySelector(".stagecraft-sound-config"); if (cfg) cfg.hidden = true; },
       chooseSoundIcon(ev, t) {
         this.soundboard?.updatePad(t.dataset.id, { icon: t.dataset.icon });
         this.#openSoundConfig(t.dataset.id, false);
@@ -275,7 +268,6 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   #mode = "director";
   #lastMode = "director";
   #dockHeight = DOCK_DEFAULT_HEIGHT;
-  #dockPinned = true;
   #slot = "a";
   #bgSrc = "";
   #ctxId = null;
@@ -308,7 +300,6 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#lastMode = prefs.lastMode;
     this.#tab = prefs.tab;
     this.#dockHeight = prefs.dockHeight;
-    this.#dockPinned = prefs.dockPinned;
     this.#collapsed = this.#mode !== "director";
     this.#zen = this.#mode === "cinema";
   }
@@ -318,8 +309,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       mode: this.#mode,
       lastMode: this.#lastMode,
       tab: this.#tab,
-      dockHeight: this.#dockHeight,
-      dockPinned: this.#dockPinned
+      dockHeight: this.#dockHeight
     });
   }
 
@@ -394,8 +384,18 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.classList.toggle("stagecraft-zen", this.#zen);
     this.element.classList.toggle("stagecraft-mini-stage", this.#mini);
     const master = this.viewport.querySelector("[data-sound-master]");
-    master.addEventListener("input", () => this.soundboard?.setMaster(Number(master.value)), { signal });
-    master.addEventListener("change", () => game.settings.set(MODULE_ID, SETTING_SOUND_MASTER, Number(master.value)), { signal });
+    if (master) {
+      master.addEventListener("input", () => this.soundboard?.setMaster(Number(master.value)), { signal });
+      master.addEventListener("change", () => game.settings.set(MODULE_ID, SETTING_SOUND_MASTER, Number(master.value)), { signal });
+    }
+    this.#syncResponsiveBackground();
+    const bgResizeObserver = typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => this.#syncResponsiveBackground())
+      : null;
+    if (bgResizeObserver && this.viewport) {
+      bgResizeObserver.observe(this.viewport);
+      signal.addEventListener("abort", () => bgResizeObserver.disconnect(), { once: true });
+    }
 
     const host = this.element.ownerDocument.defaultView;
     host.addEventListener("resize", () => {
@@ -848,7 +848,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       const stageFocused = ev.target === vp || ev.target.matches?.(".stagecraft-portrait");
       const plainKey = !ev.ctrlKey && !ev.metaKey && !ev.altKey;
       const nudge = PORTRAIT_NUDGES.get(ev.key);
-      if (ev.key === "Escape" && !soundConfig.hidden && this.#tab === "sounds") {
+      if (ev.key === "Escape" && soundConfig && !soundConfig.hidden && this.#tab === "sounds") {
         soundConfig.hidden = true;
       } else if (nudge && stageFocused && plainKey && !ev.shiftKey && activePointer === null && this.#selectedIds.size) {
         const positions = selectedPositions(vp.getBoundingClientRect());
@@ -1398,8 +1398,8 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!game.user?.isGM) return;
     const next = this.#mode === "cinema" ? (this.#lastMode === "live" ? "live" : "director") : "cinema";
     this.#setMode(next);
-    this.viewport.querySelector("[data-action='toggleZen']").setAttribute("aria-pressed", String(this.#zen));
-    this.viewport.focus({ preventScroll: true });
+    this.viewport?.querySelector("[data-action='toggleZen']")?.setAttribute("aria-pressed", String(this.#zen));
+    this.viewport?.focus({ preventScroll: true });
   }
 
   #toggleMini() {
@@ -1416,6 +1416,19 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.manager.updateWindow({ fullscreen: !fullscreen });
   }
 
+  #syncResponsiveBackground() {
+    const vp = this.viewport;
+    const root = vp?.querySelector(".stagecraft-bg");
+    if (!vp || !root) return;
+    const width = vp.clientWidth || vp.getBoundingClientRect?.().width || 0;
+    const height = vp.clientHeight || vp.getBoundingClientRect?.().height || 0;
+    if (!width || !height) return;
+    // Reference 16:9 viewport baseline (1280x720) — adjusts zoom responsively without mutating saved scene state
+    const refScale = Math.min(width / 1280, height / 720);
+    const responsiveFactor = Math.min(1.15, Math.max(0.85, Number.isFinite(refScale) ? +(0.9 + refScale * 0.1).toFixed(3) : 1));
+    root.style.setProperty("--bg-zoom-responsive", String(responsiveFactor));
+  }
+
   #backgroundPanStart({ width, height }) {
     const bg = this.manager.state.background;
     if (!bg.src) return null;
@@ -1423,7 +1436,10 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const mediaWidth = media?.naturalWidth ?? media?.videoWidth;
     const mediaHeight = media?.naturalHeight ?? media?.videoHeight;
     if (!mediaWidth || !mediaHeight) return null;
-    const cover = Math.max(width / mediaWidth, height / mediaHeight) * bg.zoom;
+    const baseScale = bg.fit === "contain"
+      ? Math.min(width / mediaWidth, height / mediaHeight)
+      : Math.max(width / mediaWidth, height / mediaHeight);
+    const cover = baseScale * bg.zoom;
     const overflowX = Math.max(0, mediaWidth * cover - width);
     const overflowY = Math.max(0, mediaHeight * cover - height);
     if (overflowX < 1 && overflowY < 1) return null;
@@ -1760,12 +1776,10 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!shell || !vp || !dir) return;
     const { state } = this.manager;
 
-    // Pure local UI view mode / dock state (never mutates scene state or emits sockets)
+    // Pure local UI view mode / overlay dock state (never mutates scene state or emits sockets)
     shell.classList.toggle("is-mode-director", this.#mode === "director");
     shell.classList.toggle("is-mode-live", this.#mode === "live");
     shell.classList.toggle("is-mode-cinema", this.#mode === "cinema");
-    shell.classList.toggle("is-dock-pinned", this.#dockPinned);
-    shell.classList.toggle("is-dock-overlay", !this.#dockPinned);
     shell.style.setProperty("--dock-height", `${this.#dockHeight}px`);
 
     this.#zen = this.#mode === "cinema";
@@ -1780,13 +1794,6 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     shell.querySelectorAll(".stagecraft-mode-btn").forEach((b) => {
       b.classList.toggle("is-active", b.dataset.mode === this.#mode);
     });
-
-    const pinBtn = dir.querySelector(".stagecraft-pin-btn");
-    if (pinBtn) {
-      pinBtn.classList.toggle("is-active", this.#dockPinned);
-      pinBtn.setAttribute("aria-pressed", String(this.#dockPinned));
-      pinBtn.title = this.#dockPinned ? "Unpin dock (overlay)" : "Pin dock open";
-    }
 
     this.#syncSceneTabs(root);
     root.querySelector("[data-scene-transition]").value = state.transition;
@@ -1847,7 +1854,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         row = el("div", "stagecraft-cast-row", null, { "data-id": p.id });
         row.append(el("img", "stagecraft-thumb", null, { alt: "" }), el("span", "stagecraft-cast-name"));
         const tools = el("div", "stagecraft-cast-actions");
-        for (const [action, icon, title] of [["portraitFocus", "bullseye", t("Focus")], ["portraitDuplicate", "clone", t("Duplicate")], ["portraitFlip", "left-right", t("FlipHorizontal")], ["portraitShake", "bolt", t("Shake")], ["portraitSaveAsset", "bookmark", t("SaveLibrary")], ["portraitRemove", "trash", t("Remove")]]) {
+        for (const [action, icon, title] of [["portraitFocus", "bullseye", t("Focus")], ["portraitDuplicate", "clone", t("Duplicate")], ["portraitFlip", "left-right", t("FlipHorizontal")], ["portraitShake", "bolt", t("Shake")], ["portraitRemove", "trash", t("Remove")]]) {
           const b = el("button", "stagecraft-icon-btn", null, { type: "button", "data-action": action, "data-id": p.id, title });
           b.append(el("i", `fa-solid fa-${icon}`));
           b.setAttribute("aria-label", title);

@@ -16,7 +16,7 @@
   transform: translate(
     calc((50 - var(--bg-pan-x, 50)) * (var(--bg-zoom, 1) - 1) * 1%),
     calc((50 - var(--bg-pan-y, 50)) * (var(--bg-zoom, 1) - 1) * 1%)
-  ) scale(var(--bg-zoom, 1));
+  ) scale(calc(var(--bg-zoom, 1) * var(--bg-zoom-responsive, 1)));
 }
 .stagecraft-bg-legacy-pan .stagecraft-bg-media {
   object-position: center;
@@ -754,7 +754,7 @@
   --sc-dock-surface-2: #202736;
   --sc-dock-border: rgba(226, 232, 240, 0.1);
   --sc-dock-border-strong: rgba(226, 232, 240, 0.18);
-  --dock-height: 240px;
+  --dock-height: 196px;
 
   position: relative;
   display: flex;
@@ -992,22 +992,22 @@
   display: none !important;
 }
 
-/* ---------- 4. Bottom Dock (replaces right sidebar) ---------- */
+/* ---------- 4. Bottom Dock (ALWAYS overlay — never resizes stage or actors) ---------- */
 .stagecraft-window .stagecraft-director {
-  position: relative;
+  position: absolute;
   top: auto;
-  right: auto;
-  bottom: auto;
-  left: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   min-width: 0;
-  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  background: var(--sc-dock-bg);
+  background: rgba(16, 19, 26, 0.92);
+  backdrop-filter: blur(10px);
   border-left: 0;
   border-top: 1px solid var(--sc-dock-border-strong);
-  box-shadow: none;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.45);
   transform: none;
   visibility: visible;
   transition: none;
@@ -1017,17 +1017,8 @@
 .stagecraft-window .stagecraft-director.is-collapsed {
   transform: none;
   visibility: visible;
-}
-
-.stagecraft-shell.is-dock-overlay .stagecraft-director {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: auto;
-  background: rgba(17, 21, 29, 0.94);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.48);
+  background: rgba(16, 19, 26, 0.78);
+  box-shadow: none;
 }
 
 .stagecraft-dock-resize {
@@ -1236,14 +1227,24 @@
 
 .stagecraft-window .stagecraft-panel[data-panel="cast"] {
   display: grid;
-  grid-template-columns: 184px minmax(220px, 1fr) minmax(240px, 1.2fr);
+  grid-template-columns: 196px minmax(0, 1fr);
   align-items: stretch;
 }
 
 .stagecraft-window .stagecraft-panel[data-panel="scene"] {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  align-items: stretch;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="scene"] .stagecraft-scene-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="scene"] .stagecraft-fit-row {
+  flex: 1 1 auto;
 }
 
 .stagecraft-window .stagecraft-panel[data-panel="sounds"] {
