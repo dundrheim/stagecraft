@@ -1413,14 +1413,51 @@
 }
 
 /* ---------- Two-Bar Header (Foundry Header + Scene Tabs/Modes) ---------- */
+.stagecraft-window .stagecraft-stage-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--sc-border);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.stagecraft-window .stagecraft-stage-controls .stagecraft-impact-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.stagecraft-window .stagecraft-stage-controls select[data-scene-transition] {
+  height: 24px;
+  min-height: 24px;
+  max-width: 112px;
+  padding: 0 6px;
+  font-size: 11px;
+  border-radius: var(--sc-radius-sm);
+  background: var(--sc-control);
+  border: 1px solid var(--sc-border);
+  color: var(--sc-text);
+}
+
 .stagecraft-window .window-header {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
   min-height: 36px;
   padding: 0 8px 0 10px;
   background: var(--sc-chrome);
   border-bottom: 1px solid var(--sc-border);
+  overflow: visible;
+}
+
+@container stagecraft (max-width: 980px) {
+  .stagecraft-window .window-header .window-title {
+    display: none;
+  }
 }
 
 .stagecraft-window .window-header .window-title {

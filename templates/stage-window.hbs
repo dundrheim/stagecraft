@@ -8,21 +8,16 @@
         <span class="stagecraft-load-status" data-status="idle" role="status" tabindex="0" aria-label="{{localize "STAGECRAFT.SyncStatus"}}"><i class="fa-solid fa-circle" aria-hidden="true"></i></span>
         <button type="button" class="stagecraft-icon-btn" data-action="undoScene" aria-label="{{localize "STAGECRAFT.Undo"}}" title="{{localize "STAGECRAFT.UndoShortcut"}}" disabled><i class="fa-solid fa-rotate-left"></i></button>
       </div>
-      <details class="stagecraft-secondary-tools">
-        <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> {{localize "STAGECRAFT.StageControls"}}</summary>
-        <div class="stagecraft-secondary-content">
-          <div class="stagecraft-row stagecraft-impact-controls">
-            <button type="button" data-action="blackout" aria-pressed="false">{{localize "STAGECRAFT.Blackout"}}</button>
-            <button type="button" data-action="flash">{{localize "STAGECRAFT.Flash"}}</button>
-            <button type="button" data-action="screenShake">{{localize "STAGECRAFT.Shake"}}</button>
-          </div>
-          <label class="stagecraft-transition-picker">{{localize "STAGECRAFT.Transition"}}
-            <select data-scene-transition>
-              {{#each transitions}}<option value="{{id}}">{{label}}</option>{{/each}}
-            </select>
-          </label>
+      <div class="stagecraft-stage-controls" role="group" aria-label="{{localize "STAGECRAFT.StageControls"}}">
+        <div class="stagecraft-row stagecraft-impact-controls">
+          <button type="button" data-action="blackout" aria-pressed="false">{{localize "STAGECRAFT.Blackout"}}</button>
+          <button type="button" data-action="flash">{{localize "STAGECRAFT.Flash"}}</button>
+          <button type="button" data-action="screenShake">{{localize "STAGECRAFT.Shake"}}</button>
         </div>
-      </details>
+        <select data-scene-transition aria-label="{{localize "STAGECRAFT.Transition"}}" title="{{localize "STAGECRAFT.Transition"}}">
+          {{#each transitions}}<option value="{{id}}">{{label}}</option>{{/each}}
+        </select>
+      </div>
     </div>
     <div class="stagecraft-topbar-right">
       <div class="stagecraft-row stagecraft-window-tools">
