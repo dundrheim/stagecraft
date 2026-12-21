@@ -25,11 +25,6 @@
       </details>
     </div>
     <div class="stagecraft-topbar-right">
-      <div class="stagecraft-mode-group" role="group" aria-label="View mode">
-        <button type="button" class="stagecraft-mode-btn" data-action="setViewMode" data-mode="director" title="Director Mode">Director</button>
-        <button type="button" class="stagecraft-mode-btn" data-action="setViewMode" data-mode="live" title="Live Mode">Live</button>
-        <button type="button" class="stagecraft-mode-btn" data-action="setViewMode" data-mode="cinema" title="Cinema Mode">Cinema</button>
-      </div>
       <div class="stagecraft-row stagecraft-window-tools">
         <button type="button" class="stagecraft-visible-btn" data-action="toggleVisible"></button>
         <button type="button" class="stagecraft-icon-btn" data-action="toggleFullscreen" aria-pressed="false" aria-keyshortcuts="Shift+Tab" aria-label="{{localize "STAGECRAFT.ToggleFullscreen"}}" title="{{localize "STAGECRAFT.EnterFullscreen"}}"><i class="fa-solid fa-expand"></i></button>
@@ -39,7 +34,12 @@
   </header>
   <div class="stagecraft-scene-toolbar">
     <div class="stagecraft-scene-tabs" aria-label="{{localize "STAGECRAFT.Scenes"}}"></div>
-    <button type="button" class="is-ghost" data-action="createSceneTab" aria-label="{{localize "STAGECRAFT.CreateScene"}}">+</button>
+    <button type="button" class="is-ghost stagecraft-scene-add" data-action="createSceneTab" aria-label="{{localize "STAGECRAFT.CreateScene"}}" title="{{localize "STAGECRAFT.CreateScene"}}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+    <div class="stagecraft-mode-group" role="group" aria-label="View mode">
+      <button type="button" class="stagecraft-mode-btn" data-action="setViewMode" data-mode="director" title="Director Mode">Director</button>
+      <button type="button" class="stagecraft-mode-btn" data-action="setViewMode" data-mode="live" title="Live Mode">Live</button>
+      <button type="button" class="stagecraft-mode-btn" data-action="setViewMode" data-mode="cinema" title="Cinema Mode">Cinema</button>
+    </div>
   </div>
   {{/if}}
 
@@ -183,13 +183,15 @@
           <div class="stagecraft-cast-list"></div>
         </section>
         <section class="stagecraft-library" data-asset-library="portrait">
-          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.AssetLibrary"}}</h4>
-          <div class="stagecraft-row stagecraft-library-actions">
-            <button type="button" class="is-ghost" data-action="addAssetFile" aria-label="{{localize "STAGECRAFT.AddAsset"}}" title="{{localize "STAGECRAFT.AddAsset"}}">{{localize "STAGECRAFT.AddAssetShort"}}</button>
-            <button type="button" class="is-ghost" data-action="createAssetFolder" data-category="portrait" aria-label="{{localize "STAGECRAFT.NewFolder"}}" title="{{localize "STAGECRAFT.NewFolder"}}">{{localize "STAGECRAFT.AddFolderShort"}}</button>
-            <button type="button" class="is-ghost" data-action="importAssetFolder" data-category="portrait" aria-label="{{localize "STAGECRAFT.ImportFolder"}}" title="{{localize "STAGECRAFT.ImportFolder"}}">{{localize "STAGECRAFT.ImportShort"}}</button>
+          <div class="stagecraft-library-toolbar">
+            <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.AssetLibrary"}}</h4>
+            <input type="search" data-asset-search="portrait" placeholder="{{localize "STAGECRAFT.SearchName"}}" aria-label="{{localize "STAGECRAFT.SearchAssets"}}">
+            <div class="stagecraft-library-actions">
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="addAssetFile" aria-label="{{localize "STAGECRAFT.AddAsset"}}" title="{{localize "STAGECRAFT.AddAsset"}}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="createAssetFolder" data-category="portrait" aria-label="{{localize "STAGECRAFT.NewFolder"}}" title="{{localize "STAGECRAFT.NewFolder"}}"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></button>
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="importAssetFolder" data-category="portrait" aria-label="{{localize "STAGECRAFT.ImportFolder"}}" title="{{localize "STAGECRAFT.ImportFolder"}}"><i class="fa-solid fa-file-import" aria-hidden="true"></i></button>
+            </div>
           </div>
-          <input type="search" data-asset-search="portrait" placeholder="{{localize "STAGECRAFT.SearchName"}}" aria-label="{{localize "STAGECRAFT.SearchAssets"}}">
           <div class="stagecraft-folder-filter" aria-label="{{localize "STAGECRAFT.Folders"}}"></div>
           <section class="stagecraft-recent-art" hidden><h4 class="stagecraft-section-title">{{localize "STAGECRAFT.Recents"}}</h4><div data-recent-art="portrait"></div></section>
           <div class="stagecraft-library-grid"></div>
@@ -216,12 +218,14 @@
           <button type="button" class="is-ghost" data-action="flipScene" aria-pressed="false">{{localize "STAGECRAFT.FlipScene"}}</button>
         </section>
         <section class="stagecraft-library" data-asset-library="background">
-          <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.SavedBackgrounds"}}</h4>
-          <div class="stagecraft-row stagecraft-library-actions">
-            <button type="button" class="is-ghost" data-action="createAssetFolder" data-category="background" aria-label="{{localize "STAGECRAFT.NewFolder"}}" title="{{localize "STAGECRAFT.NewFolder"}}">{{localize "STAGECRAFT.AddFolderShort"}}</button>
-            <button type="button" class="is-ghost" data-action="importAssetFolder" data-category="background" aria-label="{{localize "STAGECRAFT.ImportFolder"}}" title="{{localize "STAGECRAFT.ImportFolder"}}">{{localize "STAGECRAFT.ImportShort"}}</button>
+          <div class="stagecraft-library-toolbar">
+            <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.SavedBackgrounds"}}</h4>
+            <input type="search" data-asset-search="background" placeholder="{{localize "STAGECRAFT.SearchName"}}" aria-label="{{localize "STAGECRAFT.SearchBackgrounds"}}">
+            <div class="stagecraft-library-actions">
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="createAssetFolder" data-category="background" aria-label="{{localize "STAGECRAFT.NewFolder"}}" title="{{localize "STAGECRAFT.NewFolder"}}"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></button>
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="importAssetFolder" data-category="background" aria-label="{{localize "STAGECRAFT.ImportFolder"}}" title="{{localize "STAGECRAFT.ImportFolder"}}"><i class="fa-solid fa-file-import" aria-hidden="true"></i></button>
+            </div>
           </div>
-          <input type="search" data-asset-search="background" placeholder="{{localize "STAGECRAFT.SearchName"}}" aria-label="{{localize "STAGECRAFT.SearchBackgrounds"}}">
           <div class="stagecraft-folder-filter" aria-label="{{localize "STAGECRAFT.Folders"}}"></div>
           <section class="stagecraft-recent-art" hidden><h4 class="stagecraft-section-title">{{localize "STAGECRAFT.Recents"}}</h4><div data-recent-art="background"></div></section>
           <div class="stagecraft-library-grid"></div>

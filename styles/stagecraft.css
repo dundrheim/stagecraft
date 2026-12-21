@@ -1371,3 +1371,356 @@
     transition-duration: 0ms;
   }
 }
+
+/* =====================================================================
+ * Studio Visual Refinement (Unslop / DaVinci Resolve + OBS Direction)
+ * ===================================================================== */
+.stagecraft-window,
+.stagecraft-cutout-studio {
+  --sc-bg: #090b0f;
+  --sc-chrome: #10131a;
+  --sc-panel: #12161e;
+  --sc-raised: #171b24;
+  --sc-control: #1f2532;
+  --sc-hover: #283042;
+  --sc-border: rgba(226, 232, 240, 0.08);
+  --sc-border-strong: rgba(226, 232, 240, 0.16);
+  --sc-text: #e8ecf4;
+  --sc-muted: #9aa4b5;
+  --sc-dim: #6c7789;
+  --sc-accent: #6b93e6;
+  --sc-accent-soft: rgba(107, 147, 230, 0.18);
+  --sc-active: rgba(107, 147, 230, 0.2);
+  --sc-focus: #7ea3ee;
+  --sc-live: #2f9e62;
+  --sc-live-soft: rgba(47, 158, 98, 0.18);
+  --sc-warning: #e0b366;
+  --sc-danger: #d9646a;
+  --sc-danger-soft: rgba(217, 100, 106, 0.16);
+  --sc-radius: 6px;
+  --sc-radius-sm: 4px;
+  --sc-fast: 140ms;
+}
+
+/* Unified studio accent across all dock tabs (no rainbow tabs) */
+.stagecraft-window [data-tab="cast"],
+.stagecraft-window [data-tab="scene"],
+.stagecraft-window [data-tab="sounds"],
+.stagecraft-window [data-tab="atmosphere"],
+.stagecraft-window [data-tab="presets"] {
+  --tab-accent: var(--sc-accent);
+}
+
+/* ---------- Two-Bar Header (Foundry Header + Scene Tabs/Modes) ---------- */
+.stagecraft-window .window-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 8px 0 10px;
+  background: var(--sc-chrome);
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.stagecraft-window .window-header .window-title {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sc-text);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.stagecraft-window .window-header .stagecraft-topbar[data-mounted="header"] {
+  flex: 1 1 auto;
+  height: 34px;
+  padding: 0 4px;
+  background: transparent;
+  border-bottom: 0;
+  min-width: 0;
+}
+
+.stagecraft-window .stagecraft-visible-btn.is-on {
+  background: var(--sc-live-soft) !important;
+  border-color: rgba(47, 158, 98, 0.5) !important;
+  color: #9be2b8 !important;
+}
+
+.stagecraft-window .stagecraft-stage-mode [data-action="toggleDraft"] {
+  color: #9be2b8;
+  background: var(--sc-live-soft);
+  border-color: rgba(47, 158, 98, 0.42);
+}
+
+.stagecraft-window .stagecraft-stage-mode [data-action="toggleDraft"][aria-pressed="true"] {
+  color: var(--sc-warning);
+  background: rgba(224, 179, 102, 0.14);
+  border-color: rgba(224, 179, 102, 0.42);
+}
+
+.stagecraft-window .stagecraft-stage-mode [data-action="publishScene"]:not(:disabled) {
+  background: var(--sc-accent);
+  color: #0b1019;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.stagecraft-window .stagecraft-scene-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  height: 32px;
+  flex: 0 0 32px;
+  background: #0d1016;
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.stagecraft-window .stagecraft-scene-add {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.stagecraft-window .stagecraft-scene-toolbar .stagecraft-mode-group {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+}
+
+.stagecraft-window.stagecraft-zen .window-header {
+  display: none !important;
+}
+
+/* ---------- Typography & Clean Section Headers ---------- */
+.stagecraft-window .stagecraft-director .stagecraft-section-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--sc-muted);
+}
+
+.stagecraft-window .stagecraft-director {
+  background: var(--sc-panel);
+  border-top: 1px solid var(--sc-border-strong);
+}
+
+.stagecraft-window .stagecraft-dock-bar {
+  background: var(--sc-chrome);
+  border-bottom: 1px solid var(--sc-border);
+}
+
+.stagecraft-window .stagecraft-dock-body {
+  background: var(--sc-panel);
+}
+
+.stagecraft-window .stagecraft-panel > section:not(:first-child):not(.stagecraft-sound-config) {
+  border-inline-start-color: var(--sc-border);
+}
+
+/* ---------- Compact Library Toolbar (Cast & Scene) ---------- */
+.stagecraft-window .stagecraft-library-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  flex: 0 0 auto;
+}
+
+.stagecraft-window .stagecraft-library-toolbar .stagecraft-section-title {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.stagecraft-window .stagecraft-library-toolbar input[type="search"] {
+  flex: 1 1 90px;
+  min-width: 72px;
+  max-width: 220px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+  border-radius: var(--sc-radius-sm);
+  margin-inline-start: auto;
+}
+
+.stagecraft-window .stagecraft-library-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.stagecraft-window .stagecraft-library-actions .stagecraft-icon-btn {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  font-size: 11px;
+  color: var(--sc-muted);
+  border-color: transparent;
+}
+
+.stagecraft-window .stagecraft-library-actions .stagecraft-icon-btn:hover {
+  color: var(--sc-text);
+  background: var(--sc-hover);
+}
+
+.stagecraft-window .stagecraft-folder-filter {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.stagecraft-window .stagecraft-folder-filter button {
+  flex: 0 0 auto;
+  height: 22px;
+  min-height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+  border-radius: var(--sc-radius-sm);
+  background: transparent;
+  color: var(--sc-muted);
+  border-color: var(--sc-border);
+}
+
+.stagecraft-window .stagecraft-folder-filter button.is-on {
+  background: var(--sc-accent-soft);
+  border-color: rgba(107, 147, 230, 0.45);
+  color: var(--sc-text);
+}
+
+/* ---------- Cast: Contextual Properties on Hover/Select ---------- */
+.stagecraft-window .stagecraft-cast-row {
+  flex: 0 0 176px;
+  padding: 8px;
+  gap: 6px;
+  background: var(--sc-raised);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+}
+
+.stagecraft-window .stagecraft-cast-row:hover,
+.stagecraft-window .stagecraft-cast-row.is-selected {
+  border-color: var(--sc-border-strong);
+}
+
+.stagecraft-window .stagecraft-cast-row.is-selected {
+  border-color: var(--sc-accent);
+  background: rgba(107, 147, 230, 0.08);
+}
+
+.stagecraft-window .stagecraft-cast-properties {
+  display: none;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--sc-border);
+}
+
+.stagecraft-window .stagecraft-cast-row:is(.is-selected, :hover, :focus-within) .stagecraft-cast-properties {
+  display: flex;
+}
+
+.stagecraft-window .stagecraft-asset {
+  background: var(--sc-raised);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  overflow: hidden;
+}
+
+.stagecraft-window .stagecraft-asset:hover {
+  border-color: var(--sc-border-strong);
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="scene"] .stagecraft-asset-open img,
+.stagecraft-window .stagecraft-panel[data-panel="scene"] .stagecraft-asset-open video {
+  object-fit: cover;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="scene"] .stagecraft-asset-open {
+  padding: 0;
+}
+
+/* ---------- Sounds: Compact Mixer Aesthetic ---------- */
+.stagecraft-window .stagecraft-sound-pad {
+  background: var(--sc-raised);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  padding: 6px;
+}
+
+.stagecraft-window .stagecraft-sound-play.is-playing {
+  background: var(--sc-live-soft);
+  border-color: rgba(47, 158, 98, 0.5);
+  color: #9be2b8;
+}
+
+/* ---------- Atmos: Clean Borderless Groups ---------- */
+.stagecraft-window .stagecraft-weather-layers {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.stagecraft-window .stagecraft-weather-layers legend {
+  display: none;
+}
+
+.stagecraft-window .stagecraft-weather-layers section {
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  padding: 6px 8px;
+  background: var(--sc-raised);
+}
+
+/* ---------- Presets: Horizontal Visual Cards ---------- */
+.stagecraft-window .stagecraft-preset-row {
+  background: var(--sc-raised);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  padding: 4px;
+}
+
+/* ---------- Standardized Thin Dark Scrollbars ---------- */
+.stagecraft-window .stagecraft-dock-body ::-webkit-scrollbar,
+.stagecraft-window .stagecraft-scene-tabs::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.stagecraft-window .stagecraft-dock-body ::-webkit-scrollbar-track,
+.stagecraft-window .stagecraft-scene-tabs::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.stagecraft-window .stagecraft-dock-body ::-webkit-scrollbar-thumb,
+.stagecraft-window .stagecraft-scene-tabs::-webkit-scrollbar-thumb {
+  background: rgba(226, 232, 240, 0.14);
+  border-radius: 3px;
+}
+
+.stagecraft-window .stagecraft-dock-body ::-webkit-scrollbar-thumb:hover,
+.stagecraft-window .stagecraft-scene-tabs::-webkit-scrollbar-thumb:hover {
+  background: rgba(226, 232, 240, 0.28);
+}
+
+/* ---------- Responsive Header Wrap ---------- */
+@container stagecraft (max-width: 780px) {
+  .stagecraft-window .window-header .window-title {
+    display: none;
+  }
+  .stagecraft-window .stagecraft-library-toolbar {
+    flex-wrap: wrap;
+  }
+}

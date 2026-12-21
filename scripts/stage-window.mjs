@@ -372,6 +372,17 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#slot = "a";
     this.#bgSrc = "";
     this.#bgPanMode = false;
+    if (game.user.isGM) {
+      const header = this.element.querySelector(".window-header");
+      const topbar = this.element.querySelector(".stagecraft-shell > .stagecraft-topbar");
+      if (header && topbar) {
+        header.querySelector(".stagecraft-topbar[data-mounted='header']")?.remove();
+        topbar.dataset.mounted = "header";
+        const anchor = header.querySelector(".header-control, [data-action='close']");
+        if (anchor) header.insertBefore(topbar, anchor);
+        else header.append(topbar);
+      }
+    }
     this.syncAll({ initial });
     this.syncLibraries();
     this.syncSoundboard();
@@ -946,11 +957,13 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         mgr.schedulePersist();
       }
     }, { signal });
+    this.element.addEventListener("change", (ev) => {
+      if (ev.target.matches?.("[data-scene-transition]")) this.manager.setTransition(ev.target.value);
+    }, { signal });
     shell?.addEventListener("change", (ev) => {
       const input = ev.target;
       if (input.matches?.("[data-atmosphere]")) this.#updateAtmosphereControl(input);
       if (input.matches?.("[data-weather-layer]")) this.#updateWeatherLayer(input);
-      if (input.matches?.("[data-scene-transition]")) this.manager.setTransition(input.value);
       if (input.matches?.("select[data-move-asset]")) mgr.moveAsset(input.dataset.moveAsset, input.value);
       if (input.matches?.("[data-asset-crop]")) mgr.setAssetCrop(input.dataset.assetCrop, Number(input.value));
       if (input.matches?.("input[data-sound-field]")) {
