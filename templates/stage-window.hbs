@@ -206,6 +206,10 @@
             <button type="button" class="stagecraft-icon-btn is-danger" data-action="clearBackground" aria-label="{{localize "STAGECRAFT.Clear"}}" title="{{localize "STAGECRAFT.Clear"}}"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.BackgroundControls"}}</h4>
+          <div class="stagecraft-row stagecraft-segmented stagecraft-fit-row" role="group" aria-label="Background framing">
+            <button type="button" data-action="setBgFit" data-fit="cover" aria-pressed="true">Fill</button>
+            <button type="button" data-action="setBgFit" data-fit="contain" aria-pressed="false">Fit</button>
+          </div>
           <label>{{localize "STAGECRAFT.Blur"}} <input type="range" data-bg="blur" min="0" max="24" step="1"></label>
           <label>{{localize "STAGECRAFT.Brightness"}} <input type="range" data-bg="brightness" min="0.2" max="2" step="0.05"></label>
           <label>{{localize "STAGECRAFT.Zoom"}} <input type="range" data-bg="zoom" min="1" max="2.5" step="0.01"></label>

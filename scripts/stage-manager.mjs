@@ -33,7 +33,7 @@ export const ANIMS = Object.freeze(["breathe", "float", "bounce"]);
 
 export const DEFAULT_STAGE_STATE = {
   visible: false, blackout: false, transition: "crossfade",
-  background: { src: "", type: "image", blur: 0, brightness: 1.0, zoom: 1.0, panX: 50, panY: 50, panVersion: 1, flipX: false },
+  background: { src: "", type: "image", fit: "cover", blur: 0, brightness: 1.0, zoom: 1.0, panX: 50, panY: 50, panVersion: 1, flipX: false },
   portraits: [],
   ...normalizeAtmosphere(),
   window: { width: 960, height: 560, lockPlayers: false, fullscreen: false }
@@ -66,6 +66,7 @@ function normalizeBackground(value) {
     ...boundedNumbers(value, limits),
     src,
     type: src && (value?.type === "video" || detectMediaType(src) === "video") ? "video" : "image",
+    fit: value?.fit === "contain" ? "contain" : "cover",
     panVersion: legacy ? 0 : 1, flipX: value?.flipX === true
   };
 }

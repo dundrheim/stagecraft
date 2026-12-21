@@ -183,6 +183,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       toggleZen() { this.#toggleZen(); },
       toggleMini() { this.#toggleMini(); },
       flipScene() { return this.manager.updateBackground({ flipX: !this.manager.state.background.flipX }); },
+      setBgFit(ev, t) { return this.manager.updateBackground({ fit: t.dataset.fit === "contain" ? "contain" : "cover" }); },
       editSceneTab(ev, t) { return this.#editSceneTab(t.dataset.id); },
       duplicateSceneTab(ev, t) { return this.manager.createTab(t.dataset.id); },
       toggleVisible() { this.manager.setVisible(!this.manager.state.visible); },
@@ -1436,6 +1437,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   applyBackgroundPreview(patch, { temporary = true } = {}) {
     const root = this.viewport?.querySelector(".stagecraft-bg");
     if (!root || !patch) return;
+    if ("fit" in patch) root.style.setProperty("--bg-fit", patch.fit === "contain" ? "contain" : "cover");
     if ("blur" in patch) root.style.setProperty("--bg-blur", `${patch.blur}px`);
     if ("brightness" in patch) root.style.setProperty("--bg-brightness", patch.brightness);
     if ("zoom" in patch) root.style.setProperty("--bg-zoom", patch.zoom);
@@ -1788,6 +1790,12 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
     this.syncLoadingStatus();
+    const fit = state.background.fit === "contain" ? "contain" : "cover";
+    dir.querySelectorAll("[data-action='setBgFit']").forEach((b) => {
+      const active = b.dataset.fit === fit;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
     const flipScene = dir.querySelector("[data-action='flipScene']");
     flipScene.setAttribute("aria-pressed", String(state.background.flipX));
     flipScene.classList.toggle("is-on", state.background.flipX);

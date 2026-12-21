@@ -10,7 +10,7 @@
 .stagecraft-bg-slot { position: absolute; inset: 0; opacity: 0; transition: opacity 0.45s ease; }
 .stagecraft-bg-slot.is-active { opacity: 1; }
 .stagecraft-bg-media {
-  width: 100%; height: 100%; object-fit: cover;
+  width: 100%; height: 100%; object-fit: var(--bg-fit, cover);
   object-position: calc(var(--bg-pan-x, 50) * 1%) calc(var(--bg-pan-y, 50) * 1%);
   filter: blur(var(--bg-blur, 0px)) brightness(var(--bg-brightness, 1));
   transform: translate(
@@ -923,8 +923,14 @@
 }
 
 .stagecraft-stage-wrap > .stagecraft-viewport[data-is-gm="true"] {
-  width: min(100cqw, calc(100cqh * 16 / 9));
-  height: min(100cqh, calc(100cqw * 9 / 16));
+  width: 100%;
+  height: 100%;
+}
+
+.stagecraft-window .stagecraft-fit-row button.is-active {
+  background: var(--sc-active);
+  color: var(--sc-accent);
+  border-color: #60a5fa66;
 }
 
 .stagecraft-stage-wrap > .stagecraft-viewport[data-is-gm="false"] {
