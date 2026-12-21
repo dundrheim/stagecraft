@@ -81,16 +81,96 @@ function bloodSpatter(portraitId) {
   return stains.join(", ");
 }
 
+const UI_PREFS_KEY = "stagecraft.ui.v1";
+const VALID_MODES = ["director", "live", "cinema"];
+const VALID_TABS = ["cast", "scene", "sounds", "atmosphere", "presets"];
+const DOCK_MIN_HEIGHT = 148;
+const DOCK_MAX_HEIGHT = 480;
+const DOCK_DEFAULT_HEIGHT = 240;
+
+const DEFAULT_UI_PREFS = {
+  mode: "director",
+  lastMode: "director",
+  tab: "cast",
+  dockHeight: DOCK_DEFAULT_HEIGHT,
+  dockPinned: true
+};
+
+function clampDockHeight(v, min = DOCK_MIN_HEIGHT, max = DOCK_MAX_HEIGHT, fallback = DOCK_DEFAULT_HEIGHT) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function loadUiPrefs() {
+  try {
+    const raw = globalThis.localStorage?.getItem(UI_PREFS_KEY);
+    if (!raw) return { ...DEFAULT_UI_PREFS };
+    const parsed = JSON.parse(raw) || {};
+    const mode = VALID_MODES.includes(parsed.mode) ? parsed.mode : DEFAULT_UI_PREFS.mode;
+    const lastMode = parsed.lastMode === "live" || parsed.lastMode === "director"
+      ? parsed.lastMode
+      : (mode === "live" ? "live" : "director");
+    const tab = VALID_TABS.includes(parsed.tab) ? parsed.tab : DEFAULT_UI_PREFS.tab;
+    return {
+      mode,
+      lastMode,
+      tab,
+      dockHeight: clampDockHeight(parsed.dockHeight),
+      dockPinned: typeof parsed.dockPinned === "boolean" ? parsed.dockPinned : DEFAULT_UI_PREFS.dockPinned
+    };
+  } catch {
+    return { ...DEFAULT_UI_PREFS };
+  }
+}
+
+function saveUiPrefs(prefs) {
+  try {
+    globalThis.localStorage?.setItem(UI_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* ignore disabled storage or quota errors */
+  }
+}
+
 export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "stagecraft-window",
     tag: "section",
     classes: ["stagecraft-window"],
-    position: { width: 960, height: 560 },
+    position: { width: 1080, height: 680 },
     window: { title: "STAGECRAFT.Brand", icon: "fa-solid fa-masks-theater", resizable: true, minimizable: true },
     actions: {
-      toggleDirector() { this.#collapsed = !this.#collapsed; this.syncDirector(); },
-      switchTab(ev, t) { this.#tab = t.dataset.tab; this.syncDirector(); },
+      toggleDirector() {
+        const next = this.#mode === "director" ? "live" : "director";
+        this.#setMode(next);
+      },
+      switchTab(ev, t) {
+        const tab = t.dataset.tab;
+        if (!VALID_TABS.includes(tab)) return;
+        if (this.#mode !== "director") {
+          this.#tab = tab;
+          this.#setMode("director");
+        } else if (this.#tab === tab) {
+          this.#setMode("live");
+        } else {
+          this.#tab = tab;
+          this.#savePrefs();
+          this.syncDirector();
+        }
+      },
+      setViewMode(ev, t) {
+        const next = t.dataset.mode;
+        if (!VALID_MODES.includes(next)) return;
+        this.#setMode(next);
+      },
+      exitCinema() {
+        this.#setMode(this.#lastMode === "live" ? "live" : "director");
+      },
+      toggleDockPin() {
+        this.#dockPinned = !this.#dockPinned;
+        this.#savePrefs();
+        this.syncDirector();
+      },
       createSceneTab() { return this.manager.createTab(); },
       selectSceneTab(ev, t) { return this.#selectSceneTab(ev, t.dataset.id); },
       closeSceneTab(ev, t) { return this.#closeSceneTab(t.dataset.id); },
@@ -166,7 +246,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         if (pad) this.soundboard.updatePad(pad.id, { pinned: !pad.pinned });
       },
       configureSound(ev, t) { this.#openSoundConfig(t.dataset.id); },
-      closeSoundConfig() { this.viewport.querySelector(".stagecraft-sound-config").hidden = true; },
+      closeSoundConfig() { this.element.querySelector(".stagecraft-sound-config").hidden = true; },
       chooseSoundIcon(ev, t) {
         this.soundboard?.updatePad(t.dataset.id, { icon: t.dataset.icon });
         this.#openSoundConfig(t.dataset.id, false);
@@ -191,6 +271,10 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   #abort = null;
   #tab = "cast";
   #collapsed = false;
+  #mode = "director";
+  #lastMode = "director";
+  #dockHeight = DOCK_DEFAULT_HEIGHT;
+  #dockPinned = true;
   #slot = "a";
   #bgSrc = "";
   #ctxId = null;
@@ -218,6 +302,39 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(manager, options = {}) {
     super(options);
     this.manager = manager;
+    const prefs = loadUiPrefs();
+    this.#mode = prefs.mode;
+    this.#lastMode = prefs.lastMode;
+    this.#tab = prefs.tab;
+    this.#dockHeight = prefs.dockHeight;
+    this.#dockPinned = prefs.dockPinned;
+    this.#collapsed = this.#mode !== "director";
+    this.#zen = this.#mode === "cinema";
+  }
+
+  #savePrefs() {
+    saveUiPrefs({
+      mode: this.#mode,
+      lastMode: this.#lastMode,
+      tab: this.#tab,
+      dockHeight: this.#dockHeight,
+      dockPinned: this.#dockPinned
+    });
+  }
+
+  #setMode(next) {
+    if (!VALID_MODES.includes(next)) return;
+    if (next === "cinema" && this.#mode !== "cinema") {
+      this.#lastMode = this.#mode === "live" ? "live" : "director";
+    } else if (next !== "cinema") {
+      this.#lastMode = next;
+    }
+    this.#mode = next;
+    this.#collapsed = next !== "director";
+    this.#zen = next === "cinema";
+    this.#savePrefs();
+    this.syncDirector();
+    if (next === "cinema") this.viewport?.focus({ preventScroll: true });
   }
 
   get viewport() { return this.element?.querySelector(".stagecraft-viewport"); }
@@ -643,7 +760,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       const step = ev.deltaY < 0 ? 0.05 : -0.05;
       if (ev.altKey) {
         mgr.updateBackground({ zoom: clamp(+(mgr.state.background.zoom + step).toFixed(2), 1, 2.5) }, { debounce: true });
-        const zoom = vp.querySelector("input[data-bg='zoom']");
+        const zoom = this.element.querySelector("input[data-bg='zoom']");
         if (zoom) zoom.value = mgr.state.background.zoom;
       } else {
         const bounds = vp.getBoundingClientRect();
@@ -715,7 +832,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("keydown", (ev) => {
       if (!game.user.isGM || ev.defaultPrevented || ev.isComposing || actorPicker.open) return;
       if (ev.target.closest?.("input, textarea, select, [role='textbox']") || ev.target.isContentEditable) return;
-      const soundConfig = vp.querySelector(".stagecraft-sound-config");
+      const soundConfig = this.element.querySelector(".stagecraft-sound-config");
       const stageFocused = ev.target === vp || ev.target.matches?.(".stagecraft-portrait");
       const plainKey = !ev.ctrlKey && !ev.metaKey && !ev.altKey;
       const nudge = PORTRAIT_NUDGES.get(ev.key);
@@ -735,6 +852,8 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         vp.focus({ preventScroll: true });
       } else if (ev.key === "Escape" && this.#selectedIds.size) {
         this.#setSelection([]);
+      } else if (ev.key === "Escape" && this.#mode === "cinema") {
+        this.#setMode(this.#lastMode === "live" ? "live" : "director");
       } else if (ev.key.toLowerCase() === "z" && ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
         if (!ev.repeat) mgr.undoScene();
       } else if (ev.key === "Delete" && this.#selectedIds.size && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
@@ -744,23 +863,63 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       ev.stopPropagation();
     }, { capture: true, signal });
 
+    const shell = this.element.querySelector(".stagecraft-shell");
+    const dock = shell?.querySelector(".stagecraft-director");
+    const resizeHandle = dock?.querySelector(".stagecraft-dock-resize");
+
+    resizeHandle?.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 || this.#mode !== "director") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const startY = ev.clientY;
+      const startHeight = this.#dockHeight;
+      resizeHandle.setPointerCapture?.(ev.pointerId);
+      dock.classList.add("is-resizing");
+      const move = (e) => {
+        const shellH = shell.getBoundingClientRect().height || 0;
+        const maxH = shellH ? Math.max(180, Math.min(DOCK_MAX_HEIGHT, Math.floor(shellH * 0.65))) : DOCK_MAX_HEIGHT;
+        this.#dockHeight = clampDockHeight(startHeight + (startY - e.clientY), DOCK_MIN_HEIGHT, maxH, DOCK_DEFAULT_HEIGHT);
+        shell.style.setProperty("--dock-height", `${this.#dockHeight}px`);
+      };
+      const up = () => {
+        resizeHandle.removeEventListener("pointermove", move);
+        resizeHandle.removeEventListener("pointerup", up);
+        resizeHandle.removeEventListener("pointercancel", up);
+        dock.classList.remove("is-resizing");
+        if (resizeHandle.hasPointerCapture?.(ev.pointerId)) resizeHandle.releasePointerCapture(ev.pointerId);
+        this.#savePrefs();
+      };
+      resizeHandle.addEventListener("pointermove", move);
+      resizeHandle.addEventListener("pointerup", up);
+      resizeHandle.addEventListener("pointercancel", up);
+    }, { signal });
+
     vp.addEventListener("dragover", (ev) => { ev.preventDefault(); vp.classList.add("is-drop-target"); }, { signal });
     vp.addEventListener("dragleave", (ev) => { if (!vp.contains(ev.relatedTarget)) vp.classList.remove("is-drop-target"); }, { signal });
     vp.addEventListener("drop", (ev) => {
       ev.preventDefault();
       vp.classList.remove("is-drop-target");
-      if (ev.target.closest?.("[data-panel='sounds']")) void this.#dropSound(ev.dataTransfer);
-      else void this.#onDrop(ev);
+      void this.#onDrop(ev);
     }, { signal });
 
-    vp.addEventListener("contextmenu", (ev) => {
+    dock?.addEventListener("dragover", (ev) => {
+      if (ev.target.closest?.("[data-panel='sounds']")) ev.preventDefault();
+    }, { signal });
+    dock?.addEventListener("drop", (ev) => {
+      if (!ev.target.closest?.("[data-panel='sounds']")) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      void this.#dropSound(ev.dataTransfer);
+    }, { signal });
+    dock?.addEventListener("contextmenu", (ev) => {
       const pad = ev.target.closest?.("[data-action='playSound']");
       if (!pad) return;
       ev.preventDefault();
       this.#openSoundConfig(pad.dataset.id);
     }, { signal });
+    dock?.addEventListener("wheel", (ev) => ev.stopPropagation(), { signal });
 
-    vp.querySelectorAll("input[data-bg]").forEach((input) => {
+    shell?.querySelectorAll("input[data-bg]").forEach((input) => {
       input.addEventListener("input", () => mgr.updateBackground({ [input.dataset.bg]: Number(input.value) }, { debounce: true }), { signal });
       input.addEventListener("change", () => mgr.updateBackground({ [input.dataset.bg]: Number(input.value) }), { signal });
     });
@@ -774,7 +933,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     }, { signal });
     signal.addEventListener("abort", () => actorPicker.close(), { once: true });
 
-    vp.addEventListener("input", (ev) => {
+    shell?.addEventListener("input", (ev) => {
       const input = ev.target;
       if (input.matches?.("input[data-asset-search]")) this.syncLibraries(input.dataset.assetSearch);
       if (input.matches?.("input[data-sound-search]")) this.syncSoundboard();
@@ -786,7 +945,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         mgr.schedulePersist();
       }
     }, { signal });
-    vp.addEventListener("change", (ev) => {
+    shell?.addEventListener("change", (ev) => {
       const input = ev.target;
       if (input.matches?.("[data-atmosphere]")) this.#updateAtmosphereControl(input);
       if (input.matches?.("[data-weather-layer]")) this.#updateWeatherLayer(input);
@@ -1223,8 +1382,8 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #toggleZen() {
     if (!game.user?.isGM) return;
-    this.#zen = !this.#zen;
-    this.element.classList.toggle("stagecraft-zen", this.#zen);
+    const next = this.#mode === "cinema" ? (this.#lastMode === "live" ? "live" : "director") : "cinema";
+    this.#setMode(next);
     this.viewport.querySelector("[data-action='toggleZen']").setAttribute("aria-pressed", String(this.#zen));
     this.viewport.focus({ preventScroll: true });
   }
@@ -1579,13 +1738,44 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   syncDirector() {
+    const root = this.element;
+    const shell = root?.querySelector(".stagecraft-shell");
     const vp = this.viewport;
-    const dir = vp?.querySelector(".stagecraft-director");
-    if (!dir) return;
+    const dir = root?.querySelector(".stagecraft-director");
+    if (!shell || !vp || !dir) return;
     const { state } = this.manager;
-    this.#syncSceneTabs(dir);
-    dir.querySelector("[data-scene-transition]").value = state.transition;
-    const blackout = dir.querySelector("[data-action='blackout']");
+
+    // Pure local UI view mode / dock state (never mutates scene state or emits sockets)
+    shell.classList.toggle("is-mode-director", this.#mode === "director");
+    shell.classList.toggle("is-mode-live", this.#mode === "live");
+    shell.classList.toggle("is-mode-cinema", this.#mode === "cinema");
+    shell.classList.toggle("is-dock-pinned", this.#dockPinned);
+    shell.classList.toggle("is-dock-overlay", !this.#dockPinned);
+    shell.style.setProperty("--dock-height", `${this.#dockHeight}px`);
+
+    this.#zen = this.#mode === "cinema";
+    this.#collapsed = this.#mode !== "director";
+    root.classList.toggle("stagecraft-zen", this.#zen);
+    const zenBtn = vp.querySelector("[data-action='toggleZen']");
+    if (zenBtn) zenBtn.setAttribute("aria-pressed", String(this.#zen));
+
+    const restoreBtn = shell.querySelector(".stagecraft-cinema-restore");
+    if (restoreBtn) restoreBtn.hidden = !this.#zen;
+
+    shell.querySelectorAll(".stagecraft-mode-btn").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.mode === this.#mode);
+    });
+
+    const pinBtn = dir.querySelector(".stagecraft-pin-btn");
+    if (pinBtn) {
+      pinBtn.classList.toggle("is-active", this.#dockPinned);
+      pinBtn.setAttribute("aria-pressed", String(this.#dockPinned));
+      pinBtn.title = this.#dockPinned ? "Unpin dock (overlay)" : "Pin dock open";
+    }
+
+    this.#syncSceneTabs(root);
+    root.querySelector("[data-scene-transition]").value = state.transition;
+    const blackout = root.querySelector("[data-action='blackout']");
     blackout.setAttribute("aria-pressed", String(state.blackout));
     blackout.classList.toggle("is-on", state.blackout);
     for (const input of dir.querySelectorAll("[data-weather-layer]")) {
@@ -1602,15 +1792,19 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     flipScene.setAttribute("aria-pressed", String(state.background.flipX));
     flipScene.classList.toggle("is-on", state.background.flipX);
     dir.classList.toggle("is-collapsed", this.#collapsed);
-    dir.inert = this.#collapsed;
-    const directorToggle = this.element.querySelector(".stagecraft-director-toggle");
-    directorToggle.classList.toggle("is-collapsed", this.#collapsed);
-    directorToggle.setAttribute("aria-expanded", String(!this.#collapsed));
-    dir.inert = this.#collapsed;
+    const dockBody = dir.querySelector(".stagecraft-dock-body");
+    if (dockBody) dockBody.inert = this.#collapsed;
+    const directorToggle = dir.querySelector(".stagecraft-director-toggle");
+    if (directorToggle) {
+      directorToggle.classList.toggle("is-collapsed", this.#collapsed);
+      directorToggle.setAttribute("aria-expanded", String(!this.#collapsed));
+      const icon = directorToggle.querySelector("i");
+      if (icon) icon.className = this.#collapsed ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down";
+    }
     dir.querySelectorAll("[data-tab]").forEach((b) => {
       const active = b.dataset.tab === this.#tab;
       b.classList.toggle("is-active", active);
-      b.setAttribute("aria-pressed", String(active));
+      b.setAttribute("aria-pressed", String(active && !this.#collapsed));
     });
     dir.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== this.#tab; });
     for (const control of dir.querySelectorAll("[data-atmosphere]")) {
@@ -1618,7 +1812,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       if (control.getAttribute("type") === "checkbox") control.checked = state[group][field];
       else control.value = state[group][field];
     }
-    const vis = dir.querySelector(".stagecraft-visible-btn");
+    const vis = root.querySelector(".stagecraft-visible-btn");
     vis.textContent = state.visible ? t("HideStage") : t("ShowStage");
     vis.classList.toggle("is-on", state.visible);
     for (const input of dir.querySelectorAll("input[data-bg]")) {
@@ -1659,12 +1853,12 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #syncCastSelection() {
-    const indicator = this.viewport?.querySelector(".stagecraft-cast-selection");
+    const indicator = this.element?.querySelector(".stagecraft-cast-selection");
     if (!indicator) return;
     const count = this.#selectedIds.size;
     indicator.hidden = count === 0;
     indicator.textContent = count ? t("SelectionCount", { count }) : "";
-    for (const row of this.viewport.querySelectorAll(".stagecraft-cast-row")) {
+    for (const row of this.element.querySelectorAll(".stagecraft-cast-row")) {
       row.classList.toggle("is-selected", this.#selectedIds.has(row.dataset.id));
     }
   }
@@ -1744,7 +1938,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   #folderLabel(folder) { return folder === DEFAULT_FOLDER ? t("General") : folder; }
 
   syncLibraries(category) {
-    for (const library of this.viewport?.querySelectorAll("[data-asset-library]") ?? []) {
+    for (const library of this.element?.querySelectorAll("[data-asset-library]") ?? []) {
       const cat = library.dataset.assetLibrary;
       if (category && cat !== category) continue;
       const selected = this.#assetFolder[cat];
@@ -1799,7 +1993,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   syncPresets() {
-    const panel = this.viewport?.querySelector("[data-panel='presets']");
+    const panel = this.element?.querySelector("[data-panel='presets']");
     if (!panel) return;
     const groups = new Map();
     for (const preset of this.manager.presets) {
@@ -1853,7 +2047,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #syncRecent(category) {
-    const list = this.viewport?.querySelector(`[data-recent-art="${category}"]`);
+    const list = this.element?.querySelector(`[data-recent-art="${category}"]`);
     if (!list) return;
     const recent = this.#recents[category];
     list.replaceChildren(...recent.map((art) => this.#artShortcut(category, art)));
@@ -1861,7 +2055,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   syncQuickAccess() {
-    const list = this.viewport?.querySelector(".stagecraft-quick-items");
+    const list = this.element?.querySelector(".stagecraft-quick-items");
     if (!list) return;
     const entries = [];
     for (const asset of this.manager.getAssets()) {
@@ -1881,7 +2075,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   syncLoadingStatus() {
-    const dot = this.viewport?.querySelector(".stagecraft-load-status");
+    const dot = this.element?.querySelector(".stagecraft-load-status");
     if (!dot || !this.sceneSync) return;
     const players = this.sceneSync.players;
     const state = players.some(({ status }) => status === "failed") ? "failed"
@@ -1890,7 +2084,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const labels = { ready: t("SyncReady"), loading: t("SyncLoading"), failed: t("SyncFailed") };
     dot.title = players.map(({ name, status }) => `${name}: ${labels[status]}`).join("\n") || t("SyncNone");
     dot.setAttribute("aria-label", dot.title);
-    this.viewport.querySelector("[data-action='publishScene']").title = dot.title;
+    this.element.querySelector("[data-action='publishScene']").title = dot.title;
   }
 
   syncSoundMaster() {
@@ -1899,12 +2093,12 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   syncNowPlaying() {
-    const viewport = this.viewport;
-    const list = viewport?.querySelector(".stagecraft-playing-items");
+    const root = this.element;
+    const list = root?.querySelector(".stagecraft-playing-items");
     if (!list) return;
     const playing = this.soundboard?.playing ?? [];
     const active = new Set(playing.map(({ id }) => id));
-    for (const button of viewport.querySelectorAll("[data-action='playSound']")) {
+    for (const button of root.querySelectorAll("[data-action='playSound']")) {
       const on = active.has(button.dataset.id);
       button.classList.toggle("is-playing", on);
       button.setAttribute("aria-pressed", String(on));
@@ -1971,7 +2165,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   syncSoundboard() {
-    const panel = this.viewport?.querySelector("[data-panel='sounds']");
+    const panel = this.element?.querySelector("[data-panel='sounds']");
     if (!panel) return;
     const query = panel.querySelector("[data-sound-search]").value.trim().toLocaleLowerCase();
     const icons = this.#soundView === "icons";
@@ -2016,7 +2210,7 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#tab = "sounds";
       this.syncDirector();
     }
-    const config = this.viewport.querySelector(".stagecraft-sound-config");
+    const config = this.element.querySelector(".stagecraft-sound-config");
     if (config.dataset.id !== id) config.querySelector("[data-sound-icon-search]").value = "";
     config.dataset.id = id;
     config.hidden = false;

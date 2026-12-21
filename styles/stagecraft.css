@@ -744,3 +744,624 @@
     transition-duration: 0ms; transition-delay: 0ms;
   }
 }
+
+/* =====================================================================
+ * Bottom Dock Redesign (Header + Scene Tabs + Independent Stage + Dock)
+ * ===================================================================== */
+.stagecraft-shell {
+  --sc-dock-bg: #11151d;
+  --sc-dock-surface: #181d28;
+  --sc-dock-surface-2: #202736;
+  --sc-dock-border: rgba(226, 232, 240, 0.1);
+  --sc-dock-border-strong: rgba(226, 232, 240, 0.18);
+  --dock-height: 240px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #090b0f;
+  container: stagecraft / size;
+}
+
+/* ---------- 1. Global Top Bar ---------- */
+.stagecraft-window .stagecraft-topbar {
+  position: relative;
+  flex: 0 0 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--sc-dock-bg);
+  border-bottom: 1px solid var(--sc-dock-border);
+  z-index: 20;
+  min-width: 0;
+}
+
+.stagecraft-window .stagecraft-topbar-left,
+.stagecraft-window .stagecraft-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stagecraft-window .stagecraft-topbar button {
+  color: var(--sc-text);
+  background: var(--sc-control);
+  border: 1px solid var(--sc-border);
+  border-radius: 5px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.stagecraft-window .stagecraft-topbar button:hover:not(:disabled) {
+  background: var(--sc-hover);
+}
+
+.stagecraft-window .stagecraft-topbar .stagecraft-icon-btn {
+  width: 26px;
+  min-width: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stagecraft-window .stagecraft-topbar .stagecraft-secondary-tools {
+  position: relative;
+  border: 0;
+  margin: 0;
+}
+
+.stagecraft-window .stagecraft-topbar .stagecraft-secondary-tools summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--sc-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--sc-muted);
+  font-size: 11px;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.stagecraft-window .stagecraft-topbar .stagecraft-secondary-tools summary:hover,
+.stagecraft-window .stagecraft-topbar .stagecraft-secondary-tools[open] summary {
+  background: var(--sc-dock-surface-2);
+  color: var(--sc-text);
+}
+
+.stagecraft-window .stagecraft-topbar .stagecraft-secondary-content {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  min-width: 260px;
+  max-height: none;
+  padding: 8px;
+  background: var(--sc-raised);
+  border: 1px solid var(--sc-dock-border-strong);
+  border-radius: 8px;
+  box-shadow: var(--sc-shadow);
+}
+
+.stagecraft-window .stagecraft-mode-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: #0b0e14;
+  border: 1px solid var(--sc-dock-border);
+  border-radius: 6px;
+}
+
+.stagecraft-window .stagecraft-mode-group .stagecraft-mode-btn {
+  height: 20px;
+  min-height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sc-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.stagecraft-window .stagecraft-mode-group .stagecraft-mode-btn:hover {
+  color: var(--sc-text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.stagecraft-window .stagecraft-mode-group .stagecraft-mode-btn.is-active {
+  background: var(--sc-active);
+  color: var(--sc-accent);
+}
+
+.stagecraft-window .stagecraft-scene-toolbar {
+  flex: 0 0 32px;
+  height: 32px;
+  z-index: 18;
+  background: #0e1219;
+  border-bottom: 1px solid var(--sc-dock-border);
+}
+
+/* ---------- 2. Independent Stage Area ---------- */
+.stagecraft-stage-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #090b0f;
+  container-type: size;
+}
+
+.stagecraft-stage-wrap > .stagecraft-viewport {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+
+.stagecraft-stage-wrap > .stagecraft-viewport[data-is-gm="true"] {
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+}
+
+.stagecraft-stage-wrap > .stagecraft-viewport[data-is-gm="false"] {
+  width: 100%;
+  height: 100%;
+}
+
+.stagecraft-window .stagecraft-viewport[data-is-gm="true"]:has(.stagecraft-director:not(.is-collapsed)) .stagecraft-empty-hint {
+  inset-inline-end: 0;
+}
+
+/* ---------- 3. Cinema Mode Restore Pill ---------- */
+.stagecraft-cinema-restore {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  background: rgba(17, 21, 29, 0.8);
+  border: 1px solid var(--sc-dock-border-strong);
+  border-radius: 6px;
+  color: var(--sc-text);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 140ms ease, background-color 140ms ease;
+}
+
+.stagecraft-cinema-restore:hover {
+  opacity: 1;
+  background: rgba(24, 29, 40, 0.95);
+}
+
+.stagecraft-cinema-restore[hidden] {
+  display: none;
+}
+
+.stagecraft-cinema-restore kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--sc-dock-border);
+  color: var(--sc-muted);
+}
+
+.stagecraft-zen .stagecraft-topbar,
+.stagecraft-zen .stagecraft-scene-toolbar,
+.stagecraft-zen .stagecraft-director,
+.stagecraft-shell.is-mode-cinema .stagecraft-topbar,
+.stagecraft-shell.is-mode-cinema .stagecraft-scene-toolbar,
+.stagecraft-shell.is-mode-cinema .stagecraft-director {
+  display: none !important;
+}
+
+/* ---------- 4. Bottom Dock (replaces right sidebar) ---------- */
+.stagecraft-window .stagecraft-director {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--sc-dock-bg);
+  border-left: 0;
+  border-top: 1px solid var(--sc-dock-border-strong);
+  box-shadow: none;
+  transform: none;
+  visibility: visible;
+  transition: none;
+  z-index: 16;
+}
+
+.stagecraft-window .stagecraft-director.is-collapsed {
+  transform: none;
+  visibility: visible;
+}
+
+.stagecraft-shell.is-dock-overlay .stagecraft-director {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  background: rgba(17, 21, 29, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.48);
+}
+
+.stagecraft-dock-resize {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+  z-index: 18;
+}
+
+.stagecraft-dock-resize::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 38px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transform: translateX(-50%);
+  transition: background-color 140ms ease;
+}
+
+.stagecraft-dock-resize:hover::after,
+.stagecraft-director.is-resizing .stagecraft-dock-resize::after {
+  background: var(--sc-focus);
+}
+
+.stagecraft-director.is-collapsed .stagecraft-dock-resize {
+  display: none;
+}
+
+.stagecraft-dock-bar {
+  flex: 0 0 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  background: var(--sc-dock-bg);
+  border-bottom: 1px solid var(--sc-dock-border);
+}
+
+.stagecraft-director.is-collapsed .stagecraft-dock-bar {
+  border-bottom-color: transparent;
+}
+
+.stagecraft-window .stagecraft-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  border-bottom: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.stagecraft-window .stagecraft-tabs [data-tab] {
+  position: relative;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #9aa4b2;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.stagecraft-window .stagecraft-tabs [data-tab] i {
+  font-size: 12px;
+}
+
+.stagecraft-window .stagecraft-tabs [data-tab]:is(:hover, .is-active) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--sc-text);
+}
+
+.stagecraft-window .stagecraft-tabs [data-tab].is-active {
+  color: var(--tab-accent);
+  border-bottom: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stagecraft-window .stagecraft-director:not(.is-collapsed) .stagecraft-tabs [data-tab].is-active::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tab-accent);
+}
+
+.stagecraft-tab-dot {
+  position: static;
+  width: 5px;
+  height: 5px;
+  margin-inline-start: 2px;
+}
+
+.stagecraft-dock-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.stagecraft-window .stagecraft-dock-controls .stagecraft-icon-btn {
+  width: 26px;
+  min-width: 26px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--sc-muted);
+}
+
+.stagecraft-window .stagecraft-dock-controls .stagecraft-icon-btn:hover {
+  background: var(--sc-dock-surface-2);
+  color: var(--sc-text);
+}
+
+.stagecraft-window .stagecraft-pin-btn.is-active {
+  color: var(--sc-accent);
+  background: rgba(164, 215, 255, 0.12);
+}
+
+.stagecraft-dock-body {
+  display: flex;
+  flex-direction: column;
+  height: var(--dock-height, 240px);
+  max-height: calc(100cqh - 140px);
+  overflow: hidden;
+  opacity: 1;
+  transition: height 180ms ease, opacity 150ms ease;
+}
+
+.stagecraft-director.is-resizing .stagecraft-dock-body {
+  transition: none;
+}
+
+.stagecraft-director.is-collapsed .stagecraft-dock-body {
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stagecraft-window .stagecraft-quick-access {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--sc-dock-border);
+}
+
+.stagecraft-window .stagecraft-quick-access h4 {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.stagecraft-window .stagecraft-playing {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--sc-dock-border);
+}
+
+.stagecraft-window .stagecraft-playing h4 {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* ---------- 5. Horizontal Panel Layouts ---------- */
+.stagecraft-window .stagecraft-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 10px 12px;
+  gap: 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.stagecraft-window .stagecraft-panel[hidden] {
+  display: none;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="cast"] {
+  display: grid;
+  grid-template-columns: 184px minmax(220px, 1fr) minmax(240px, 1.2fr);
+  align-items: stretch;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="scene"] {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="sounds"] {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="atmosphere"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="presets"] {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.stagecraft-window .stagecraft-panel > section:not(:first-child):not(.stagecraft-sound-config) {
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--sc-dock-border);
+}
+
+.stagecraft-window .stagecraft-panel-controls,
+.stagecraft-window .stagecraft-panel > :is(.stagecraft-panel-list, .stagecraft-library) {
+  max-height: none;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.stagecraft-window .stagecraft-cast-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+}
+
+.stagecraft-window .stagecraft-cast-row {
+  flex: 0 0 180px;
+  align-content: flex-start;
+  background: var(--sc-dock-surface);
+}
+
+.stagecraft-window .stagecraft-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="scene"] .stagecraft-library-grid {
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="scene"] .stagecraft-asset {
+  aspect-ratio: 16 / 10;
+}
+
+.stagecraft-window .stagecraft-sound-grid {
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+}
+
+.stagecraft-window .stagecraft-sounds-list .stagecraft-sound-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.stagecraft-window .stagecraft-preset-groups {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stagecraft-window .stagecraft-preset-group {
+  min-width: 180px;
+  flex: 1 1 200px;
+}
+
+/* ---------- 6. Responsive Breakpoints ---------- */
+@container stagecraft (max-width: 780px) {
+  .stagecraft-window .stagecraft-panel[data-panel="cast"] {
+    grid-template-columns: 164px minmax(0, 1fr);
+  }
+  .stagecraft-window .stagecraft-panel[data-panel="cast"] > .stagecraft-library {
+    grid-column: 1 / -1;
+    padding-inline-start: 0;
+    padding-block-start: 10px;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--sc-dock-border);
+  }
+  .stagecraft-window .stagecraft-panel[data-panel="atmosphere"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container stagecraft (max-width: 560px) {
+  .stagecraft-window .stagecraft-panel[data-panel="cast"],
+  .stagecraft-window .stagecraft-panel[data-panel="scene"],
+  .stagecraft-window .stagecraft-panel[data-panel="sounds"],
+  .stagecraft-window .stagecraft-panel[data-panel="atmosphere"],
+  .stagecraft-window .stagecraft-panel[data-panel="presets"] {
+    grid-template-columns: 1fr;
+  }
+  .stagecraft-window .stagecraft-panel > section:not(:first-child):not(.stagecraft-sound-config) {
+    padding-inline-start: 0;
+    padding-block-start: 10px;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--sc-dock-border);
+  }
+  .stagecraft-window .stagecraft-topbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 4px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagecraft-dock-body,
+  .stagecraft-cinema-restore {
+    transition-duration: 0ms;
+  }
+}
