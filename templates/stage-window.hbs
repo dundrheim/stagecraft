@@ -125,6 +125,10 @@
           <i class="fa-solid fa-image" aria-hidden="true"></i>
           <span>{{localize "STAGECRAFT.Scene"}}</span><span class="stagecraft-tab-dot" aria-hidden="true"></span>
         </button>
+        <button type="button" data-action="switchTab" data-tab="library" aria-label="{{localize "STAGECRAFT.SavedBackgrounds"}}" title="{{localize "STAGECRAFT.SavedBackgrounds"}}">
+          <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+          <span>Library</span><span class="stagecraft-tab-dot" aria-hidden="true"></span>
+        </button>
         <button type="button" data-action="switchTab" data-tab="atmosphere" aria-label="{{localize "STAGECRAFT.Atmosphere"}}" title="{{localize "STAGECRAFT.Atmosphere"}}">
           <i class="fa-solid fa-cloud-moon-rain" aria-hidden="true"></i>
           <span>{{localize "STAGECRAFT.Atmos"}}</span><span class="stagecraft-tab-dot" aria-hidden="true"></span>
@@ -182,6 +186,24 @@
           <label>{{localize "STAGECRAFT.Zoom"}} <input type="range" data-bg="zoom" min="1" max="2.5" step="0.01"></label>
           <label>{{localize "STAGECRAFT.Blur"}} <input type="range" data-bg="blur" min="0" max="24" step="1"></label>
           <label>{{localize "STAGECRAFT.Brightness"}} <input type="range" data-bg="brightness" min="0.2" max="2" step="0.05"></label>
+        </section>
+      </section>
+      <section class="stagecraft-panel" data-panel="library" hidden>
+        <input type="file" class="stagecraft-local-import-input" accept="image/*,video/webm,video/mp4,.m4v,.ogv" multiple hidden>
+        <section class="stagecraft-library" data-asset-library="background">
+          <div class="stagecraft-library-toolbar">
+            <h4 class="stagecraft-section-title">{{localize "STAGECRAFT.SavedBackgrounds"}}</h4>
+            <input type="search" data-asset-search="background" placeholder="{{localize "STAGECRAFT.SearchName"}}" aria-label="{{localize "STAGECRAFT.SearchBackgrounds"}}">
+            <div class="stagecraft-library-actions">
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="saveBgAsset" aria-label="{{localize "STAGECRAFT.SaveLibrary"}}" title="{{localize "STAGECRAFT.SaveLibrary"}}"><i class="fa-solid fa-bookmark" aria-hidden="true"></i></button>
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="importBackgroundFiles" aria-label="Import from computer" title="Import from computer"><i class="fa-solid fa-upload" aria-hidden="true"></i></button>
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="createAssetFolder" data-category="background" aria-label="{{localize "STAGECRAFT.NewFolder"}}" title="{{localize "STAGECRAFT.NewFolder"}}"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></button>
+              <button type="button" class="stagecraft-icon-btn is-ghost" data-action="importAssetFolder" data-category="background" aria-label="{{localize "STAGECRAFT.ImportFolder"}}" title="{{localize "STAGECRAFT.ImportFolder"}}"><i class="fa-solid fa-file-import" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <div class="stagecraft-folder-filter" aria-label="{{localize "STAGECRAFT.Folders"}}"></div>
+          <div class="stagecraft-library-grid"></div>
+          <p class="stagecraft-library-empty" role="status" hidden>{{localize "STAGECRAFT.NoRegisteredAssets"}}</p>
         </section>
       </section>
       <section class="stagecraft-panel" data-panel="atmosphere" hidden>

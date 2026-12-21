@@ -1824,3 +1824,49 @@
     flex-wrap: wrap;
   }
 }
+
+/* ---------- Scene Library Tab ---------- */
+.stagecraft-window [data-tab="library"] {
+  --tab-accent: var(--sc-accent);
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="library"] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="library"] > .stagecraft-library {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-inline-start: 0;
+  border-inline-start: 0;
+  overflow: hidden;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="library"] .stagecraft-library-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  align-content: start;
+  gap: 6px;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="library"] .stagecraft-asset {
+  aspect-ratio: 16 / 9;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="library"] .stagecraft-asset-open {
+  padding: 0;
+}
+
+.stagecraft-window .stagecraft-panel[data-panel="library"] .stagecraft-asset-open img,
+.stagecraft-window .stagecraft-panel[data-panel="library"] .stagecraft-asset-open video {
+  object-fit: cover;
+}

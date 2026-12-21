@@ -83,7 +83,7 @@ function bloodSpatter(portraitId) {
 
 const UI_PREFS_KEY = "stagecraft.ui.v1";
 const VALID_MODES = ["director", "live", "cinema"];
-const VALID_TABS = ["cast", "scene", "atmosphere"];
+const VALID_TABS = ["cast", "scene", "library", "atmosphere"];
 const DOCK_MIN_HEIGHT = 112;
 const DOCK_MAX_HEIGHT = 320;
 const DOCK_DEFAULT_HEIGHT = 156;
@@ -230,6 +230,12 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         if (src) this.manager.addAsset({
           img: src, category: "background", folder: this.#assetFolder.background ?? DEFAULT_FOLDER
         });
+      },
+      importBackgroundFiles() {
+        const input = this.element?.querySelector(".stagecraft-local-import-input");
+        if (!input) return;
+        input.value = "";
+        input.click();
       },
       applyBgAsset(ev, t) { this.#applyBackgroundArt(t.dataset.img, t.dataset.name); },
       addSound() { pick("audio", "", (src) => this.soundboard?.addPad(src)); },
@@ -930,6 +936,27 @@ export class StageWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#openSoundConfig(pad.dataset.id);
     }, { signal });
     dock?.addEventListener("wheel", (ev) => ev.stopPropagation(), { signal });
+
+    const localImport = shell?.querySelector(".stagecraft-local-import-input");
+    localImport?.addEventListener("change", async () => {
+      const files = [...(localImport.files || [])].filter((f) =>
+        f.type?.startsWith("image/") ||
+        f.type?.startsWith("video/") ||
+        /\.(png|jpe?g|webp|gif|avif|svg|webm|mp4|m4v|ogv)$/i.test(f.name || "")
+      );
+      localImport.value = "";
+      if (!files.length) return;
+      const folder = this.#assetFolder.background ?? DEFAULT_FOLDER;
+      try {
+        for (const file of files) {
+          const path = await uploadLocalMedia(file, "stagecraft-uploads");
+          await mgr.addAsset({ img: path, name: inferName(file.name), category: "background", folder });
+        }
+        this.syncLibraries("background");
+      } catch (err) {
+        ui.notifications?.error(err?.message || "Failed to import background file.");
+      }
+    }, { signal });
 
     shell?.querySelectorAll("input[data-bg]").forEach((input) => {
       input.addEventListener("input", () => mgr.updateBackground({ [input.dataset.bg]: Number(input.value) }, { debounce: true }), { signal });
